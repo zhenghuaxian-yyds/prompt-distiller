@@ -1,4 +1,4 @@
-const CACHE_NAME = "prompt-distiller-v1";
+const CACHE_NAME = "prompt-distiller-v2";
 const APP_SHELL = [
   "./",
   "./prompt-distiller.html",

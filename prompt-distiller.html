@@ -393,6 +393,103 @@
       flex: 0 0 auto;
     }
 
+    .history-section {
+      margin-top: 54px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line-strong);
+    }
+
+    .history-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 8px;
+    }
+
+    .history-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+    }
+
+    .history-note {
+      color: var(--ink-muted);
+      font: 10px/1.6 var(--mono);
+      text-align: right;
+    }
+
+    .history-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 30px;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      min-width: 0;
+      padding: 16px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .history-item-copy {
+      min-width: 0;
+    }
+
+    .history-item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-bottom: 7px;
+      color: var(--ink-muted);
+      font: 9px/1.4 var(--mono);
+      letter-spacing: 0.05em;
+    }
+
+    .history-type {
+      color: var(--orange-dark);
+    }
+
+    .history-item-title {
+      overflow: hidden;
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 500;
+      line-height: 1.5;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .history-action {
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink-soft);
+      background: rgba(255, 250, 241, 0.55);
+      cursor: pointer;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .history-action:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--cream);
+    }
+
     .method-board {
       position: relative;
       padding: 28px;
@@ -1031,9 +1128,24 @@
     }
 
     .answer-summary-row dt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       margin-bottom: 4px;
       color: var(--ink-muted);
       font-size: 10px;
+    }
+
+    .edit-answer {
+      padding: 0;
+      border: 0;
+      color: var(--orange-dark);
+      background: transparent;
+      cursor: pointer;
+      font-size: 10px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
 
     .answer-summary-row dd {
@@ -1370,6 +1482,10 @@
       .result-below {
         grid-template-columns: 1fr;
       }
+
+      .history-list {
+        grid-template-columns: 1fr;
+      }
     }
 
     @media (max-width: 580px) {
@@ -1379,6 +1495,10 @@
 
       .site-header {
         gap: 12px;
+      }
+
+      .header-actions {
+        gap: 11px;
       }
 
       .brand-name {
@@ -1528,6 +1648,7 @@
       </a>
       <div class="header-actions">
         <span class="local-note">仅在本地处理</span>
+        <button class="text-button" id="installButton" type="button">安装应用</button>
         <button class="text-button" id="headerRestart" type="button" hidden>重新开始</button>
       </div>
     </header>
@@ -1605,6 +1726,17 @@
             </div>
           </aside>
         </div>
+
+        <section class="history-section" id="historySection" aria-labelledby="historyTitle" hidden>
+          <div class="history-head">
+            <div>
+              <p class="eyebrow">LOCAL ARCHIVE · 历史记录</p>
+              <h2 class="history-title" id="historyTitle">最近提炼过的需求</h2>
+            </div>
+            <span class="history-note" id="historyNote">只保存在当前设备</span>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
       </section>
 
       <section class="workspace-view" id="workspaceView" hidden>
@@ -1780,7 +1912,7 @@
     </main>
 
     <footer class="site-footer">
-      <span class="footer-mark">PROMPT DISTILLER / 追问局</span>
+      <span class="footer-mark">PROMPT DISTILLER / 追问局 · V1.1</span>
       <span>不替你决定，只把真正的决定问出来。</span>
     </footer>
   </div>
@@ -1792,6 +1924,9 @@
       "use strict";
 
       const STORAGE_KEY = "prompt-distiller-v1";
+      const HISTORY_KEY = "prompt-distiller-history-v1";
+      const HISTORY_LIMIT = 8;
+      let historyEntries = [];
       const app = {
         rawPrompt: "",
         taskType: "general",
@@ -1799,6 +1934,9 @@
         answers: {},
         currentStep: 0,
         promptPolicy: "ask",
+        sessionId: "",
+        completed: false,
+        lastPrompt: "",
         savedAt: null
       };
 
@@ -2006,8 +2144,12 @@
         startButton: document.getElementById("startButton"),
         resumeBar: document.getElementById("resumeBar"),
         resumeButton: document.getElementById("resumeButton"),
+        installButton: document.getElementById("installButton"),
         headerRestart: document.getElementById("headerRestart"),
         brandLink: document.getElementById("brandLink"),
+        historySection: document.getElementById("historySection"),
+        historyNote: document.getElementById("historyNote"),
+        historyList: document.getElementById("historyList"),
         questionTitle: document.getElementById("questionTitle"),
         questionWhy: document.getElementById("questionWhy"),
         questionCount: document.getElementById("questionCount"),
@@ -2275,6 +2417,9 @@
         app.questions = buildQuestions(app.taskType);
         app.answers = {};
         app.currentStep = 0;
+        app.sessionId = createId();
+        app.completed = false;
+        app.lastPrompt = "";
         app.savedAt = Date.now();
         showScreen("workspace");
         renderQuestion();
@@ -2283,7 +2428,7 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
-      function showResults() {
+      function showResults(savedPrompt = "") {
         const score = calculateScore();
         const answeredCount = app.questions.filter((question) => hasAnswer(question.id)).length;
         refs.resultType.textContent = taskLabels[app.taskType];
@@ -2313,7 +2458,13 @@
           row.className = "answer-summary-row";
           const dt = document.createElement("dt");
           const dd = document.createElement("dd");
-          dt.textContent = label;
+          const editButton = document.createElement("button");
+          editButton.type = "button";
+          editButton.className = "edit-answer";
+          editButton.textContent = "修改";
+          editButton.setAttribute("aria-label", `修改${label}`);
+          editButton.addEventListener("click", () => editAnswer(Number(id.slice(1)) - 1));
+          dt.append(document.createTextNode(label), editButton);
           const value = answerDisplay(id, "未确认，交给 WorkBuddy 追问");
           dd.textContent = value;
           dd.classList.toggle("is-empty", !hasAnswer(id));
@@ -2322,10 +2473,13 @@
         });
 
         refs.assumptionPolicy.value = app.promptPolicy;
-        refs.promptOutput.value = generatePrompt(answeredCount);
+        refs.promptOutput.value = savedPrompt || generatePrompt(answeredCount);
+        app.lastPrompt = refs.promptOutput.value;
+        app.completed = true;
         updatePromptCount();
         showScreen("result");
         persist();
+        saveHistorySnapshot(score, answeredCount);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
@@ -2431,7 +2585,7 @@ ${blueprint.output}
       }
 
       function resetApp(confirmFirst = true) {
-        if (confirmFirst && !window.confirm("清空当前草稿并重新开始？")) return;
+        if (confirmFirst && !window.confirm("清空当前草稿并新建任务？历史记录会保留。")) return;
         localStorage.removeItem(STORAGE_KEY);
         app.rawPrompt = "";
         app.taskType = "general";
@@ -2439,6 +2593,9 @@ ${blueprint.output}
         app.answers = {};
         app.currentStep = 0;
         app.promptPolicy = "ask";
+        app.sessionId = "";
+        app.completed = false;
+        app.lastPrompt = "";
         refs.rawPrompt.value = "";
         refs.charCount.textContent = "0";
         refs.resumeBar.hidden = true;
@@ -2463,6 +2620,9 @@ ${blueprint.output}
           if (!saved || !saved.rawPrompt || !Array.isArray(saved.questions)) return;
           Object.assign(app, saved);
           app.answers = app.answers || {};
+          app.sessionId = app.sessionId || createId();
+          app.completed = Boolean(app.completed);
+          app.lastPrompt = app.lastPrompt || "";
           app.currentStep = Math.min(Math.max(Number(app.currentStep) || 0, 0), app.questions.length - 1);
           refs.resumeBar.hidden = false;
         } catch (error) {
@@ -2474,14 +2634,158 @@ ${blueprint.output}
         if (!app.questions.length) return;
         refs.rawPrompt.value = app.rawPrompt;
         refs.charCount.textContent = String(app.rawPrompt.length);
-        showScreen("workspace");
-        renderQuestion();
+        if (app.completed && app.lastPrompt) {
+          showResults(app.lastPrompt);
+        } else {
+          showScreen("workspace");
+          renderQuestion();
+        }
         window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function createId() {
+        return window.crypto?.randomUUID?.()
+          || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      function loadHistory() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+          if (!Array.isArray(saved)) return [];
+          return saved
+            .filter((entry) => entry && entry.rawPrompt && entry.prompt)
+            .slice(0, HISTORY_LIMIT);
+        } catch (error) {
+          localStorage.removeItem(HISTORY_KEY);
+          return [];
+        }
+      }
+
+      function persistHistory() {
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(historyEntries));
+        } catch (error) {
+          // History is a convenience; the current Brief remains usable.
+        }
+      }
+
+      function saveHistorySnapshot(score, answeredCount) {
+        if (!app.rawPrompt || !refs.promptOutput.value) return;
+        app.sessionId = app.sessionId || createId();
+        const existing = historyEntries.find((entry) => entry.id === app.sessionId);
+        const snapshot = {
+          id: app.sessionId,
+          rawPrompt: app.rawPrompt,
+          taskType: app.taskType,
+          answers: JSON.parse(JSON.stringify(app.answers)),
+          currentStep: app.currentStep,
+          promptPolicy: app.promptPolicy,
+          prompt: refs.promptOutput.value,
+          score,
+          answeredCount,
+          createdAt: existing?.createdAt || Date.now(),
+          updatedAt: Date.now()
+        };
+        historyEntries = [
+          snapshot,
+          ...historyEntries.filter((entry) => entry.id !== app.sessionId)
+        ].slice(0, HISTORY_LIMIT);
+        app.lastPrompt = refs.promptOutput.value;
+        persistHistory();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        refs.historyList.innerHTML = "";
+        refs.historySection.hidden = historyEntries.length === 0;
+        refs.historyNote.textContent = `本机保存 · ${historyEntries.length} / ${HISTORY_LIMIT} 份`;
+
+        historyEntries.forEach((entry) => {
+          const item = document.createElement("article");
+          item.className = "history-item";
+
+          const copyWrap = document.createElement("div");
+          copyWrap.className = "history-item-copy";
+
+          const meta = document.createElement("div");
+          meta.className = "history-item-meta";
+          const type = document.createElement("span");
+          type.className = "history-type";
+          type.textContent = taskLabels[entry.taskType] || taskLabels.general;
+          const time = document.createElement("time");
+          time.dateTime = new Date(entry.updatedAt).toISOString();
+          time.textContent = formatHistoryDate(entry.updatedAt);
+          const score = document.createElement("span");
+          score.textContent = `${entry.score || 0} 分`;
+          meta.append(type, time, score);
+
+          const title = document.createElement("h3");
+          title.className = "history-item-title";
+          title.textContent = summarizeTitle(entry.rawPrompt);
+          title.title = entry.rawPrompt;
+          copyWrap.append(meta, title);
+
+          const actions = document.createElement("div");
+          actions.className = "history-actions";
+          const openButton = document.createElement("button");
+          openButton.type = "button";
+          openButton.className = "history-action";
+          openButton.textContent = "打开";
+          openButton.setAttribute("aria-label", `打开：${summarizeTitle(entry.rawPrompt)}`);
+          openButton.addEventListener("click", () => openHistoryEntry(entry.id));
+          const copyButton = document.createElement("button");
+          copyButton.type = "button";
+          copyButton.className = "history-action";
+          copyButton.textContent = "复制";
+          copyButton.setAttribute("aria-label", `复制提示词：${summarizeTitle(entry.rawPrompt)}`);
+          copyButton.addEventListener("click", () => copyHistoryEntry(entry.id));
+          actions.append(openButton, copyButton);
+
+          item.append(copyWrap, actions);
+          refs.historyList.appendChild(item);
+        });
+      }
+
+      function openHistoryEntry(id) {
+        const entry = historyEntries.find((item) => item.id === id);
+        if (!entry) return;
+        app.rawPrompt = entry.rawPrompt;
+        app.taskType = entry.taskType;
+        app.questions = buildQuestions(entry.taskType);
+        app.answers = JSON.parse(JSON.stringify(entry.answers || {}));
+        app.currentStep = Math.min(app.questions.length - 1, Math.max(0, Number(entry.currentStep) || 0));
+        app.promptPolicy = entry.promptPolicy || "ask";
+        app.sessionId = entry.id;
+        app.completed = true;
+        app.lastPrompt = entry.prompt;
+        refs.rawPrompt.value = entry.rawPrompt;
+        refs.charCount.textContent = String(entry.rawPrompt.length);
+        showResults(entry.prompt);
+      }
+
+      async function copyHistoryEntry(id) {
+        const entry = historyEntries.find((item) => item.id === id);
+        if (!entry) return;
+        try {
+          await navigator.clipboard.writeText(entry.prompt);
+          showToast("历史提示词已复制");
+        } catch (error) {
+          showToast("复制失败，请先打开这份记录");
+        }
       }
 
       function summarizeTitle(text) {
         const cleaned = text.replace(/\s+/g, " ").replace(/^[，。,.!?！？：:\s]+/, "").trim();
         return cleaned.length > 30 ? `${cleaned.slice(0, 30)}…` : cleaned;
+      }
+
+      function formatHistoryDate(value) {
+        return new Intl.DateTimeFormat("zh-CN", {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(new Date(value || Date.now()));
       }
 
       function formatDate(date) {
@@ -2535,12 +2839,20 @@ ${blueprint.output}
         showToast("Markdown 文件已生成");
       }
 
-      function refineLastAnswer() {
-        app.currentStep = app.questions.length - 1;
+      function editAnswer(index) {
+        if (!app.questions[index]) return;
+        app.currentStep = index;
+        app.completed = false;
+        app.lastPrompt = "";
         showScreen("workspace");
         renderQuestion();
         refs.answerNote.focus();
+        persist();
         window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function refineLastAnswer() {
+        editAnswer(app.questions.length - 1);
       }
 
       refs.rawPrompt.addEventListener("input", () => {
@@ -2580,7 +2892,17 @@ ${blueprint.output}
         });
       });
 
-      refs.promptOutput.addEventListener("input", updatePromptCount);
+      let promptSaveTimer = null;
+      refs.promptOutput.addEventListener("input", () => {
+        updatePromptCount();
+        app.lastPrompt = refs.promptOutput.value;
+        clearTimeout(promptSaveTimer);
+        promptSaveTimer = setTimeout(() => {
+          persist();
+          const answeredCount = app.questions.filter((question) => hasAnswer(question.id)).length;
+          saveHistorySnapshot(calculateScore(), answeredCount);
+        }, 350);
+      });
       refs.copyButton.addEventListener("click", copyPrompt);
       refs.downloadButton.addEventListener("click", downloadPrompt);
       refs.refineButton.addEventListener("click", refineLastAnswer);
@@ -2588,11 +2910,44 @@ ${blueprint.output}
         app.promptPolicy = refs.assumptionPolicy.value;
         const answeredCount = app.questions.filter((question) => hasAnswer(question.id)).length;
         refs.promptOutput.value = generatePrompt(answeredCount);
+        app.lastPrompt = refs.promptOutput.value;
         updatePromptCount();
         persist();
+        saveHistorySnapshot(calculateScore(), answeredCount);
         showToast("信息不足时的处理方式已更新");
       });
 
+      let deferredInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        refs.installButton.textContent = "安装到手机";
+      });
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        refs.installButton.textContent = "已安装";
+        showToast("追问局已安装到设备");
+      });
+      refs.installButton.addEventListener("click", async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          return;
+        }
+        if (window.matchMedia("(display-mode: standalone)").matches) {
+          showToast("正在独立应用模式中运行");
+          return;
+        }
+        showToast("iPhone：分享 → 添加到主屏幕；Android：菜单 → 安装应用");
+      });
+
+      if (window.matchMedia("(display-mode: standalone)").matches) {
+        refs.installButton.textContent = "已安装";
+      }
+
+      historyEntries = loadHistory();
+      renderHistory();
       restoreSavedDraft();
       refs.startButton.disabled = refs.rawPrompt.value.trim().length < 4;
 
