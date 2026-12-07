@@ -2953,9 +2953,11 @@ ${blueprint.output}
 
       if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js").catch(() => {
-            // Online use remains available if offline caching cannot be enabled.
-          });
+          navigator.serviceWorker.register("./sw.js")
+            .then((registration) => registration.update())
+            .catch(() => {
+              // Online use remains available if offline caching cannot be enabled.
+            });
         });
       }
     })();
