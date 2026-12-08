@@ -1,5 +1,7 @@
 # 追问局 · Prompt Distiller（保留项目）
 
+> 主入口现已升级为“珠小科”校园问答助手。如需访问原项目，请打开 `prompt-distiller.html?legacy=1`。
+
 把一句普通需求，通过四个关键问题提炼成可直接交给 WorkBuddy 执行的完整提示词。
 
 ## 使用

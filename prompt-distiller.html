@@ -2,6 +2,38 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <script>
+    (() => {
+      if (new URLSearchParams(location.search).has("legacy")) return;
+
+      const migrate = async () => {
+        try {
+          if ("serviceWorker" in navigator) {
+            const rootScope = new URL("./", location.href).href;
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(
+              registrations
+                .filter((registration) => registration.scope === rootScope)
+                .map((registration) => registration.unregister())
+            );
+          }
+          if ("caches" in window) {
+            const names = await caches.keys();
+            await Promise.all(
+              names
+                .filter((name) => /prompt-distiller|zhu-xiaoke/i.test(name))
+                .map((name) => caches.delete(name))
+            );
+          }
+        } catch {
+          // The network navigation below still opens the new page.
+        }
+        location.replace("./index.html?migrated=1");
+      };
+
+      migrate();
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f3efe6">
