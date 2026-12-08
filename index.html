@@ -10,10 +10,10 @@
   <meta property="og:description" content="校园问题、日常问候、实时天气，都可以问吉小珠。">
   <meta property="og:type" content="website">
   <title>吉小珠 · 珠海科技学院问答助手</title>
-  <link rel="manifest" href="./assistant.webmanifest?v=iteration1">
-  <link rel="icon" href="./assistant-icon.png?v=iteration1" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=iteration1">
-  <link rel="stylesheet" href="./brand.css?v=iteration1">
+  <link rel="manifest" href="./assistant.webmanifest?v=iteration2e">
+  <link rel="icon" href="./assistant-icon.png?v=iteration2e" type="image/png">
+  <link rel="stylesheet" href="./styles.css?v=iteration2e">
+  <link rel="stylesheet" href="./brand.css?v=iteration2e">
 </head>
 <body>
   <div class="page-glow page-glow--one" aria-hidden="true"></div>
@@ -130,6 +130,7 @@
                   <span><i></i> 校园资料</span>
                   <span><i></i> 日常对话</span>
                   <span><i></i> 珠海天气</span>
+                  <span><i></i> 语音输入</span>
                 </div>
               </div>
             </div>
@@ -139,6 +140,7 @@
             <span>日常也能问</span>
             <button type="button" data-question="你好">你好</button>
             <button type="button" data-question="今天珠海天气怎么样？">珠海天气</button>
+            <button type="button" data-question="珠海科技学院在哪？">学校在哪</button>
             <button type="button" data-question="现在几点？">现在几点</button>
             <button type="button" data-question="你能做什么？">你会什么</button>
           </section>
@@ -206,6 +208,19 @@
             enterkeyhint="send"
             aria-describedby="inputHint"
           ></textarea>
+          <button
+            class="voice-button"
+            id="voiceButton"
+            type="button"
+            aria-label="语音输入"
+            title="语音输入"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="12" rx="4"/>
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>
+            </svg>
+            <span class="voice-pulse" aria-hidden="true"></span>
+          </button>
           <button class="send-button" id="sendButton" type="submit" aria-label="发送问题" disabled>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M5 12h13M13 6l6 6-6 6"/>
@@ -213,7 +228,7 @@
           </button>
         </form>
         <div class="composer-meta" id="inputHint">
-          <span>Enter 发送 <i></i> Shift + Enter 换行</span>
+          <span>Enter 发送 <i></i> 麦克风语音输入</span>
           <button type="button" id="randomQuestionButton">换个问题 <span aria-hidden="true">✦</span></button>
         </div>
         <p class="ai-note">校园信息请以学校官方最新发布为准 · 实时天气由 Open-Meteo 提供</p>
@@ -225,10 +240,10 @@
     <button class="dialog-close" id="closeAboutButton" type="button" aria-label="关闭说明">×</button>
     <p class="eyebrow eyebrow--dark"><span></span> ABOUT JI XIAOZHU</p>
     <h2>关于吉小珠</h2>
-    <p>吉小珠是面向手机与电脑的校园问答助手。它会整理珠海科技学院公开信息，也会回应问候、致谢、日期、时间、天气和简单计算。</p>
+    <p>吉小珠是面向手机与电脑的校园问答助手。它会整理珠海科技学院公开信息，也会回应问候、致谢、日期、时间、天气和简单计算，并支持浏览器语音输入。</p>
     <div class="dialog-grid">
       <div><strong>资料口径</strong><span>学校简介数据截至 2026 年 9 月；招生信息以 2026 年公开内容为参考。</span></div>
-      <div><strong>隐私说明</strong><span>对话保存在本机浏览器。仅在使用天气功能时，向 Open-Meteo 发送所选城市坐标。</span></div>
+      <div><strong>隐私说明</strong><span>对话保存在本机浏览器。天气查询会发送所选城市坐标；点击麦克风后才请求录音权限，语音识别由浏览器提供。</span></div>
       <div><strong>视觉来源</strong><span>粉色、白色及校徽视觉参考珠海科技学院官网《学校标识》。</span></div>
       <div><strong>特别提示</strong><span>这是非官方学习工具，不替代学校正式通知、招生章程或工作人员答复。</span></div>
     </div>
@@ -240,6 +255,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=iteration1" defer></script>
+  <script src="./app.js?v=iteration2e" defer></script>
 </body>
 </html>

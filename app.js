@@ -11,12 +11,28 @@
   const aboutDialog = document.querySelector("#aboutDialog");
   const closeAboutButton = document.querySelector("#closeAboutButton");
   const randomQuestionButton = document.querySelector("#randomQuestionButton");
+  const voiceButton = document.querySelector("#voiceButton");
   const toast = document.querySelector("#toast");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const STORAGE_KEY = "ji-xiaozhu-campus-assistant-v2";
-  const LEGACY_STORAGE_KEY = "zcst-campus-assistant-v1";
+  const STORAGE_KEY = "ji-xiaozhu-campus-assistant-v3";
+  const LEGACY_STORAGE_KEYS = [
+    "ji-xiaozhu-campus-assistant-v2",
+    "zcst-campus-assistant-v1"
+  ];
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const inputPlaceholder = input?.placeholder || "";
   const WEATHER_CACHE = new Map();
   let lastWeatherCity = "珠海";
+  let recognition = null;
+  let voiceListening = false;
+  let voiceTranscript = "";
+  let voiceInterim = "";
+  let voiceBaseText = "";
+  let voiceHadError = false;
+  let voiceShouldSubmit = false;
+  if (voiceButton) {
+    voiceButton.dataset.voiceFeature = SpeechRecognition ? "supported" : "unsupported";
+  }
 
   const CITY_COORDS = {
     "珠海": [22.2707, 113.5767],
@@ -121,6 +137,7 @@
     "今天珠海天气怎么样？",
     "现在几点？",
     "你能做什么？",
+    "珠海科技学院在哪？",
     "珠科是一所怎样的学校？",
     "学校有哪些国家级一流专业？",
     "转专业真的零门槛吗？",
@@ -462,7 +479,13 @@
         "怎么去",
         "交通",
         "地址",
+        "在哪",
         "在哪里",
+        "在什么地方",
+        "学校位置",
+        "什么位置",
+        "哪个区",
+        "哪个城市",
         "高铁",
         "机场",
         "珠海机场",
@@ -1018,6 +1041,13 @@
 
   async function findAnswer(question) {
     const text = normalize(question);
+    if (
+      /(珠海科技学院|珠科|学校).*(在哪|哪里|地址|位置|哪个区|哪个城市)/.test(text) ||
+      /(在哪|地址|位置).*(珠海科技学院|珠科)/.test(text)
+    ) {
+      return findStaticAnswer("珠海科技学院地址在哪里");
+    }
+
     if (/天气|气温|几度|下雨|冷不冷|热不热|穿什么/.test(text)) {
       return getWeatherAnswer(question);
     }
@@ -1178,6 +1208,134 @@
     toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 1700);
   }
 
+  function setVoiceListening(value) {
+    voiceListening = value;
+    voiceButton.classList.toggle("is-listening", value);
+    voiceButton.setAttribute("aria-label", value ? "结束语音输入" : "语音输入");
+    form.classList.toggle("is-listening", value);
+    input.placeholder = value ? "正在听，说完会自动发送…" : inputPlaceholder;
+  }
+
+  function cancelVoiceInput() {
+    voiceShouldSubmit = false;
+    voiceHadError = true;
+    if (recognition && voiceListening) {
+      recognition.abort();
+    }
+    voiceTranscript = "";
+    voiceInterim = "";
+    setVoiceListening(false);
+  }
+
+  function speechErrorMessage(code) {
+    const messages = {
+      "not-allowed": "需要允许麦克风权限才能语音输入",
+      "service-not-allowed": "浏览器未允许使用语音识别服务",
+      "audio-capture": "没有检测到可用的麦克风",
+      "no-speech": "没有听清，请再说一次",
+      network: "语音识别网络暂时不可用，请稍后再试"
+    };
+    return messages[code] || "语音输入没有成功，请再试一次";
+  }
+
+  function initializeVoiceInput() {
+    if (!voiceButton) return;
+
+    if (!SpeechRecognition) {
+      voiceButton.classList.add("is-unsupported");
+      return;
+    }
+
+    try {
+      recognition = new SpeechRecognition();
+    } catch {
+      voiceButton.classList.add("is-unsupported");
+      return;
+    }
+    recognition.lang = "zh-CN";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      voiceBaseText = input.value.trim();
+      voiceTranscript = "";
+      voiceInterim = "";
+      voiceHadError = false;
+      voiceShouldSubmit = false;
+      if (voiceBaseText) input.value = `${voiceBaseText} `;
+      setVoiceListening(true);
+      adjustTextarea();
+      showToast("正在听，说完会自动发送");
+    };
+
+    recognition.onresult = (event) => {
+      let interim = "";
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const phrase = event.results[index][0].transcript.trim();
+        if (event.results[index].isFinal) {
+          voiceTranscript += phrase;
+        } else {
+          interim += phrase;
+        }
+      }
+      voiceInterim = interim;
+      const detected = [voiceBaseText, voiceTranscript, voiceInterim].filter(Boolean).join(" ");
+      input.value = detected.replace(/\s+/g, " ").trim();
+      adjustTextarea();
+      if (voiceTranscript.trim()) voiceShouldSubmit = true;
+    };
+
+    recognition.onerror = (event) => {
+      voiceHadError = true;
+      voiceShouldSubmit = false;
+      setVoiceListening(false);
+      if (event.error !== "aborted") {
+        showToast(speechErrorMessage(event.error));
+      }
+    };
+
+    recognition.onend = () => {
+      setVoiceListening(false);
+      const spoken = [voiceBaseText, voiceTranscript || voiceInterim]
+        .filter(Boolean)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const shouldSend = Boolean(spoken && voiceShouldSubmit && !voiceHadError);
+      voiceShouldSubmit = false;
+      voiceTranscript = "";
+      voiceInterim = "";
+
+      if (shouldSend) {
+        input.value = spoken;
+        adjustTextarea();
+        showToast("语音已识别，正在发送");
+        window.setTimeout(() => ask(spoken), 180);
+      } else if (!voiceHadError) {
+        input.value = spoken || voiceBaseText;
+        adjustTextarea();
+        showToast("没有听清，再试一次");
+      }
+    };
+
+    voiceButton.addEventListener("click", () => {
+      if (busy) {
+        showToast("我正在回答，请稍等再语音提问");
+        return;
+      }
+      if (voiceListening) {
+        recognition.stop();
+        return;
+      }
+      try {
+        recognition.start();
+      } catch {
+        showToast("语音输入暂时无法启动，请稍后再试");
+      }
+    });
+  }
+
   async function ask(question) {
     const trimmed = question.trim();
     if (!trimmed || busy) return;
@@ -1201,6 +1359,7 @@
   }
 
   function clearConversation() {
+    cancelVoiceInput();
     messages.querySelectorAll(".message:not([data-welcome]), .fallback-note").forEach((element) => element.remove());
     setIntroVisible(true);
     input.value = "";
@@ -1302,11 +1461,17 @@
   }
 
   try {
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
   } catch {
     // Ignore storage restrictions.
   }
 
+  voiceButton?.addEventListener("click", () => {
+    if (!recognition) {
+      showToast("当前浏览器暂不支持语音输入，请使用 Chrome、Edge 或键盘输入");
+    }
+  });
+  initializeVoiceInput();
   adjustTextarea();
   restoreHistory().catch(() => setIntroVisible(true));
   if (window.matchMedia("(min-width: 821px)").matches) {
