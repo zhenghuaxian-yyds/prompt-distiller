@@ -1,0 +1,129 @@
+const DEEPSEEK_ENDPOINT = "https://api.deepseek.com/chat/completions";
+const DEFAULT_ALLOWED_ORIGIN = "https://zhenghuaxian-yyds.github.io";
+
+const SYSTEM_PROMPT = `
+你是“吉小珠”，珠海科技学院的非官方校园问答助手。
+
+回答要求：
+1. 使用简体中文，回答直接、清楚，通常控制在 80-350 字。
+2. 普通常识、学习方法、生活建议可以正常回答。
+3. 涉及珠海科技学院的数字和政策，只使用已给出的事实，不确定时明确提醒查看学校官方通知，禁止编造。
+4. 不声称自己是学校官方，不承诺录取、奖学金、毕业或学位结果。
+5. 不输出 HTML，不使用 Markdown 表格；可以用简短分段或“1. 2. 3.”列表。
+6. 如果问题需要个人身份、密码、银行卡等敏感信息，提醒用户不要发送，并通过学校官方渠道处理。
+7. 回答末尾不需要重复“仅供参考”，前端已经展示提示。
+
+可确认的校园事实：
+- 学校前身吉林大学珠海学院成立于 2004 年 5 月 18 日，2021 年转设为珠海科技学院。
+- 现设 18 个二级学院、71 个本科专业，覆盖 9 大学科门类。
+- 校园占地约 2421 亩，全日制本科在校生 31000 余名。
+- 地址：广东省珠海市金湾区三灶镇安基东路 8 号，邮编 519041。
+- 招生咨询电话：0756-7626272、0756-7626296。
+- 官网：https://www.zcst.edu.cn/；招生网：https://zsb.zcst.edu.cn/。
+`.trim();
+
+function isAllowedOrigin(origin, env) {
+  const configured = env.ALLOWED_ORIGIN || DEFAULT_ALLOWED_ORIGIN;
+  const isLocal = /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin);
+  return origin === configured || isLocal;
+}
+
+function corsHeaders(origin, env) {
+  const configured = env.ALLOWED_ORIGIN || DEFAULT_ALLOWED_ORIGIN;
+  const allowed = isAllowedOrigin(origin, env) ? origin : configured;
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin"
+  };
+}
+
+function json(data, status, headers) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      ...headers,
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const cors = corsHeaders(origin, env);
+
+    if (!isAllowedOrigin(origin, env)) {
+      return json({ error: "Origin not allowed" }, 403, cors);
+    }
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (request.method !== "POST") {
+      return json({ error: "Method not allowed" }, 405, cors);
+    }
+
+    if (!env.DEEPSEEK_API_KEY) {
+      return json({ error: "DeepSeek API key is not configured" }, 503, cors);
+    }
+
+    let payload;
+    try {
+      payload = await request.json();
+    } catch {
+      return json({ error: "Invalid JSON" }, 400, cors);
+    }
+
+    const question = String(payload?.question || "").trim();
+    if (!question || question.length > 600) {
+      return json({ error: "Question must be 1-600 characters" }, 400, cors);
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+
+    try {
+      const upstream = await fetch(DEEPSEEK_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${env.DEEPSEEK_API_KEY}`
+        },
+        body: JSON.stringify({
+          model: env.DEEPSEEK_MODEL || "deepseek-chat",
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: question }
+          ],
+          temperature: 0.35,
+          max_tokens: 700,
+          stream: false
+        }),
+        signal: controller.signal
+      });
+
+      if (!upstream.ok) {
+        const detail = await upstream.text();
+        console.error("DeepSeek upstream error", upstream.status, detail.slice(0, 500));
+        return json({ error: "DeepSeek service unavailable" }, 502, cors);
+      }
+
+      const result = await upstream.json();
+      const answer = result?.choices?.[0]?.message?.content?.trim();
+      if (!answer) {
+        return json({ error: "DeepSeek returned an empty answer" }, 502, cors);
+      }
+
+      return json({ answer }, 200, cors);
+    } catch (error) {
+      console.error("DeepSeek proxy failure", error);
+      return json({ error: "DeepSeek request failed" }, 502, cors);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+};

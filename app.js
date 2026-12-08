@@ -12,6 +12,7 @@
   const closeAboutButton = document.querySelector("#closeAboutButton");
   const randomQuestionButton = document.querySelector("#randomQuestionButton");
   const voiceButton = document.querySelector("#voiceButton");
+  const assistantStatus = document.querySelector("#assistantStatus");
   const toast = document.querySelector("#toast");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const STORAGE_KEY = "ji-xiaozhu-campus-assistant-v3";
@@ -21,6 +22,9 @@
   ];
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const inputPlaceholder = input?.placeholder || "";
+  const aiConfig = window.ZCST_AI_CONFIG || {};
+  const aiProxyUrl = String(aiConfig.endpoint || "").trim();
+  const aiEnabled = aiConfig.enabled === true && /^https:\/\//.test(aiProxyUrl);
   const WEATHER_CACHE = new Map();
   let lastWeatherCity = "珠海";
   let recognition = null;
@@ -32,6 +36,9 @@
   let voiceShouldSubmit = false;
   if (voiceButton) {
     voiceButton.dataset.voiceFeature = SpeechRecognition ? "supported" : "unsupported";
+  }
+  if (assistantStatus && aiEnabled) {
+    assistantStatus.textContent = "校园问答 · DeepSeek 补充回答 · 在线";
   }
 
   const CITY_COORDS = {
@@ -1589,6 +1596,46 @@
     });
   }
 
+  function formatAIAnswer(value) {
+    return escapeHtml(String(value || "").trim())
+      .split(/\n{2,}/)
+      .filter(Boolean)
+      .map((paragraph) => `<p>${paragraph.replace(/\n/g, "<br>")}</p>`)
+      .join("");
+  }
+
+  async function getDeepSeekAnswer(question) {
+    if (!aiEnabled) return null;
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
+    try {
+      const response = await fetch(aiProxyUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+        signal: controller.signal
+      });
+      if (!response.ok) return null;
+      const result = await response.json();
+      if (!result?.answer) return null;
+      return answer(
+        "deepseek",
+        "DeepSeek 补充回答",
+        formatAIAnswer(result.answer),
+        "DeepSeek 实时生成 · 重要政策请核对学校官方信息",
+        {
+          links: [["学校官网", official.home], ["招生网", official.admissions]],
+          followups: ["换个说法再问一次", "学校地址是什么？", "你能做什么？"]
+        }
+      );
+    } catch {
+      return null;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
   async function findAnswer(question) {
     const text = normalize(question);
     const quickFact = getQuickFactAnswer(text);
@@ -1619,6 +1666,8 @@
 
     const staticAnswer = findStaticAnswer(question);
     if (staticAnswer.id !== "fallback") return staticAnswer;
+    const deepSeekAnswer = await getDeepSeekAnswer(question);
+    if (deepSeekAnswer) return deepSeekAnswer;
     return staticAnswer;
   }
 

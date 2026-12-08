@@ -1,9 +1,10 @@
-const CACHE_NAME = "ji-xiaozhu-shell-v4";
+const CACHE_NAME = "ji-xiaozhu-shell-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./brand.css",
+  "./ai-config.js",
   "./app.js",
   "./assistant.webmanifest",
   "./assistant-icon.png",

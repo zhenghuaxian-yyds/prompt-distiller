@@ -1,0 +1,7 @@
+name = "ji-xiaozhu-deepseek"
+main = "deepseek-worker.js"
+compatibility_date = "2026-12-08"
+
+[vars]
+ALLOWED_ORIGIN = "https://zhenghuaxian-yyds.github.io"
+DEEPSEEK_MODEL = "deepseek-chat"

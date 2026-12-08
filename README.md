@@ -1,6 +1,6 @@
 # 吉小珠 · 珠海科技学院问答助手
 
-一个适配手机与电脑的校园问答页面。可以查询珠海科技学院概况、专业、招生、转专业、校园生活、地址和交通，也可以进行问候、致谢、日期时间、心情聊天、简单计算和实时天气查询，并支持语音输入。
+一个适配手机与电脑的校园问答页面。可以查询珠海科技学院概况、专业、招生、转专业、校园生活、地址和交通，也可以进行问候、致谢、日期时间、心情聊天、简单计算、实时天气和语音输入。校园事实优先由本地知识库回答，无法命中的自由问题由 DeepSeek 补充。
 
 ## 在线访问
 
@@ -32,6 +32,14 @@
 - 扩充天气、创办时间、地址、数值统计和校园服务的同义问法
 - 为教务、校园服务、医疗、交通和资助类问题增加按主题的可靠查询路径
 
+## DeepSeek 接入
+
+- DeepSeek API 通过 Cloudflare Worker 代理调用，API Key 不进入 GitHub Pages 前端
+- Worker 地址：`https://ji-xiaozhu-deepseek.zhenghuaxian2026.workers.dev/`
+- 本地事实优先，未命中时才请求 DeepSeek，减少校园数字和政策被模型改写的风险
+- DeepSeek 回答会标记为“补充回答”，重要政策仍提示核对学校官方信息
+- Worker 源码见 `deepseek-worker.js` 与 `wrangler.toml`
+
 ## 数据说明
 
 学校简介数据截至 2026 年 9 月，招生信息以 2026 年学校官网、招生网公开内容为主要参考。实时天气来自 Open-Meteo，仅作生活参考。
@@ -44,14 +52,16 @@
 
 ## 隐私
 
-对话仅保存在本机浏览器。使用天气功能时，会向 Open-Meteo 发送所选城市的经纬度。只有点击麦克风后才会请求录音权限，语音识别由浏览器提供。
+历史对话仅保存在本机浏览器。天气查询会向 Open-Meteo 发送城市坐标；点击麦克风后语音识别由浏览器提供；本地知识库无法命中的问题会发送给 DeepSeek 代理。
 
 ## 文件
 
 - `index.html`：吉小珠主页面
 - `styles.css`：基础布局与响应式样式
 - `brand.css`：粉白视觉与校徽识别迭代
+- `ai-config.js`：DeepSeek 代理地址配置
 - `app.js`：校园知识库、日常对话、天气和语音输入逻辑
+- `deepseek-worker.js`、`wrangler.toml`：Cloudflare Worker 代理源码
 - `zcst-crest-white.png`、`zcst-logo-white.png`：学校官网校徽与校名组合素材
 - `assistant.webmanifest`：手机安装配置
 - `sw.js`：离线缓存与版本升级

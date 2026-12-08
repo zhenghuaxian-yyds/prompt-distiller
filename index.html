@@ -96,7 +96,7 @@
           </span>
           <div>
             <h2>吉小珠</h2>
-            <p><span class="status-dot"></span> 校园问答 · 日常聊天 · 在线</p>
+            <p><span class="status-dot"></span><span id="assistantStatus">校园问答 · 日常聊天 · 在线</span></p>
           </div>
         </div>
         <div class="header-actions">
@@ -231,7 +231,7 @@
           <span>Enter 发送 <i></i> 麦克风语音输入</span>
           <button type="button" id="randomQuestionButton">换个问题 <span aria-hidden="true">✦</span></button>
         </div>
-        <p class="ai-note">校园信息请以学校官方最新发布为准 · 实时天气由 Open-Meteo 提供</p>
+        <p class="ai-note">校园信息请以学校官方最新发布为准 · 部分自由问答由 DeepSeek 补充</p>
       </div>
     </section>
   </main>
@@ -240,10 +240,10 @@
     <button class="dialog-close" id="closeAboutButton" type="button" aria-label="关闭说明">×</button>
     <p class="eyebrow eyebrow--dark"><span></span> ABOUT JI XIAOZHU</p>
     <h2>关于吉小珠</h2>
-    <p>吉小珠是面向手机与电脑的校园问答助手。它会整理珠海科技学院公开信息，也会回应问候、致谢、日期、时间、天气和简单计算，并支持浏览器语音输入。</p>
+    <p>吉小珠是面向手机与电脑的校园问答助手。它优先使用经过整理的校园事实，无法命中的自由问题可交给 DeepSeek 补充回答，并支持浏览器语音输入。</p>
     <div class="dialog-grid">
       <div><strong>资料口径</strong><span>学校简介数据截至 2026 年 9 月；招生信息以 2026 年公开内容为参考。</span></div>
-      <div><strong>隐私说明</strong><span>对话保存在本机浏览器。天气查询会发送所选城市坐标；点击麦克风后才请求录音权限，语音识别由浏览器提供。</span></div>
+      <div><strong>隐私说明</strong><span>历史对话保存在本机。天气查询会发送城市坐标；语音权限仅在点击麦克风后请求；无法命中的问题会发送给 DeepSeek 代理。</span></div>
       <div><strong>视觉来源</strong><span>粉色、白色及校徽视觉参考珠海科技学院官网《学校标识》。</span></div>
       <div><strong>特别提示</strong><span>这是非官方学习工具，不替代学校正式通知、招生章程或工作人员答复。</span></div>
     </div>
@@ -255,6 +255,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=iteration3c" defer></script>
+  <script src="./ai-config.js?v=deepseek1" defer></script>
+  <script src="./app.js?v=deepseek1" defer></script>
 </body>
 </html>

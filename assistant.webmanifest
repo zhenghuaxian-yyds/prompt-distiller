@@ -1,7 +1,7 @@
 {
   "name": "吉小珠 · 珠海科技学院问答助手",
   "short_name": "吉小珠",
-  "description": "了解珠海科技学院，也可以问天气、日期和日常问题。",
+  "description": "珠海科技学院资料、日常交流、实时天气与 DeepSeek 补充回答。",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",
