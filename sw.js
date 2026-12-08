@@ -1,4 +1,4 @@
-const CACHE_NAME = "ji-xiaozhu-shell-v14";
+const CACHE_NAME = "ji-xiaozhu-shell-v15";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -20,7 +20,10 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((path) => new Request(
+        new URL(path, self.location.href),
+        { cache: "reload" }
+      ))))
       .then(() => self.skipWaiting())
   );
 });
@@ -43,7 +46,7 @@ self.addEventListener("fetch", (event) => {
   if (!appPaths.has(requestUrl.pathname)) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(new Request(event.request, { cache: "reload" }))
       .then((response) => {
         if (!response || response.status !== 200 || response.type !== "basic") {
           return response;
@@ -52,10 +55,10 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => {
+      .catch(() => caches.match(event.request, { ignoreSearch: true }).then((cached) => {
         if (cached) return cached;
         return event.request.mode === "navigate"
-          ? caches.match("./index.html")
+          ? caches.match("./index.html", { ignoreSearch: true })
           : new Response("", { status: 503, statusText: "Offline" });
       }))
   );

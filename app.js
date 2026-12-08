@@ -2655,10 +2655,19 @@
   });
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
+    const hadServiceWorker = Boolean(navigator.serviceWorker.controller);
+    let refreshingForUpdate = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadServiceWorker || refreshingForUpdate) return;
+      refreshingForUpdate = true;
+      window.location.reload();
+    });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {
-        // Offline support is an enhancement; the assistant works without it.
-      });
+      navigator.serviceWorker.register("./sw.js?v=trust5", { updateViaCache: "none" })
+        .then((registration) => registration.update())
+        .catch(() => {
+          // Offline support is an enhancement; the assistant works without it.
+        });
     });
   }
 
