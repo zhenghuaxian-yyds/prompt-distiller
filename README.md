@@ -28,4 +28,4 @@
 - `sw.js`：离线缓存与旧版本升级
 - `assistant-icon.svg`：应用图标
 
-原有“追问局 · Prompt Distiller”保留在 `prompt-distiller.html`，说明见 `README-PROMPT-DISTILLER.md`。
+原有“追问局 · Prompt Distiller”保留在 `prompt-distiller.html?legacy=1`，说明见 `README-PROMPT-DISTILLER.md`。
