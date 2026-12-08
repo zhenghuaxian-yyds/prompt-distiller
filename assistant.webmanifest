@@ -3,7 +3,7 @@
   "short_name": "珠小科",
   "description": "快速了解珠海科技学院的学校概况、专业、招生与校园生活。",
   "lang": "zh-CN",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",

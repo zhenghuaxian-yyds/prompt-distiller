@@ -4,7 +4,7 @@
 
 ## 在线访问
 
-发布后通过 GitHub Pages 打开仓库主页即可使用。
+在线访问：[珠小科 · 珠海科技学院问答助手](https://zhenghuaxian-yyds.github.io/prompt-distiller/index.html)
 
 ## 功能
 
