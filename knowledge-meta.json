@@ -7,6 +7,9 @@
     "quarterlyReviewDue": "2026-12-15",
     "status": "partially-current"
   },
+  "sourceUrls": {
+    "freshman": "https://zsb.zcst.edu.cn/2026/0713/c4470a193167/page.htm"
+  },
   "facts": {
     "collegeCount": {
       "value": 18,
@@ -48,12 +51,134 @@
       "status": "verified",
       "lastVerified": "2026-12-09",
       "source": "https://www.zcst.edu.cn/xxjj/list.htm"
+    },
+    "facultySecondProfessors": {
+      "value": 18,
+      "display": "18",
+      "unit": "二级教授",
+      "status": "verified",
+      "lastVerified": "2026-12-09",
+      "source": "https://www.zcst.edu.cn/jsgk/list.htm"
+    },
+    "facultyDoctoralSupervisors": {
+      "value": 44,
+      "display": "44",
+      "unit": "博士生导师",
+      "status": "verified",
+      "lastVerified": "2026-12-09",
+      "source": "https://www.zcst.edu.cn/jsgk/list.htm"
+    },
+    "facultyProvincialTeachingStars": {
+      "value": 13,
+      "display": "13",
+      "unit": "省级教学名师",
+      "status": "verified",
+      "lastVerified": "2026-12-09",
+      "source": "https://www.zcst.edu.cn/jsgk/list.htm"
+    },
+    "facultyNanyueTeachers": {
+      "value": 8,
+      "display": "8",
+      "unit": "南粤优秀教师",
+      "status": "verified",
+      "lastVerified": "2026-12-09",
+      "source": "https://www.zcst.edu.cn/jsgk/list.htm"
+    },
+    "admissionProvinces": {
+      "value": 31,
+      "display": "31",
+      "unit": "招生省份",
+      "status": "cycle-specific",
+      "lastVerified": "2026-12-09",
+      "source": "https://zsb.zcst.edu.cn/cjwd/list.htm"
+    },
+    "admissionTotal": {
+      "value": 7300,
+      "display": "7,300",
+      "unit": "本科招生计划",
+      "status": "cycle-specific",
+      "lastVerified": "2026-12-09",
+      "source": "https://zsb.zcst.edu.cn/cjwd/list.htm"
+    },
+    "admissionGuangdong": {
+      "value": 5208,
+      "display": "5,208",
+      "unit": "广东招生计划",
+      "status": "cycle-specific",
+      "lastVerified": "2026-12-09",
+      "source": "https://zsb.zcst.edu.cn/cjwd/list.htm"
+    },
+    "admissionOutProvince": {
+      "value": 2019,
+      "display": "2,019",
+      "unit": "省外招生计划",
+      "status": "cycle-specific",
+      "lastVerified": "2026-12-09",
+      "source": "https://zsb.zcst.edu.cn/cjwd/list.htm"
+    },
+    "tuitionArt": {
+      "value": 34000,
+      "display": "34,000",
+      "unit": "艺术类学费/学年",
+      "status": "cycle-specific",
+      "lastVerified": "2026-12-09",
+      "sourceUrlKey": "freshman"
+    },
+    "tuitionDataScience": {
+      "value": 38000,
+      "display": "38,000",
+      "unit": "大数据专业学费/学年",
+      "status": "cycle-specific",
+      "lastVerified": "2026-12-09",
+      "sourceUrlKey": "freshman"
+    },
+    "tuitionGeneral": {
+      "value": 31000,
+      "display": "31,000",
+      "unit": "普通专业学费/学年",
+      "status": "cycle-specific",
+      "lastVerified": "2026-12-09",
+      "sourceUrlKey": "freshman"
+    },
+    "accommodationFee": {
+      "value": 3000,
+      "display": "3,000",
+      "unit": "住宿费/学年",
+      "status": "cycle-specific",
+      "lastVerified": "2026-12-09",
+      "sourceUrlKey": "freshman"
+    },
+    "militaryStart": {
+      "value": "08-27",
+      "display": "8 月 27 日",
+      "unit": "军训开始",
+      "status": "cycle-specific",
+      "lastVerified": "2026-09-12",
+      "source": "https://www.zcst.edu.cn/89/list.htm"
+    },
+    "militaryEnd": {
+      "value": "09-12",
+      "display": "9 月 12 日",
+      "unit": "军训结束",
+      "status": "cycle-specific",
+      "lastVerified": "2026-09-12",
+      "source": "https://www.zcst.edu.cn/89/list.htm"
+    },
+    "militaryDays": {
+      "value": 17,
+      "display": "17",
+      "unit": "军训天数",
+      "status": "cycle-specific",
+      "lastVerified": "2026-09-12",
+      "source": "https://www.zcst.edu.cn/89/list.htm"
     }
   },
   "sourcePolicy": {
     "officialHostSuffixes": [
       "zcst.edu.cn",
-      "xszz.edu.cn"
+      "xszz.edu.cn",
+      "jluzh.edu.cn",
+      "xxgk.zcst.edu.cn"
     ],
     "experientialAnswerIds": [
       "academic-help",

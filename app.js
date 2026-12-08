@@ -32,7 +32,12 @@
   const AI_RATE_LIMIT_WINDOW = 60_000;
   const AI_REQUEST_TIMEOUT = 12_000;
   const DEFAULT_SOURCE_POLICY = {
-    officialHostSuffixes: ["zcst.edu.cn", "xszz.edu.cn"],
+    officialHostSuffixes: [
+      "zcst.edu.cn",
+      "xszz.edu.cn",
+      "jluzh.edu.cn",
+      "xxgk.zcst.edu.cn"
+    ],
     experientialAnswerIds: new Set([
       "academic-help",
       "campus-access",
@@ -54,6 +59,7 @@
     mixedAnswerIds: new Set(["military-prep"])
   };
   let sourcePolicy = DEFAULT_SOURCE_POLICY;
+  let loadedKnowledgeMeta = null;
   let aiRequestTimes = [];
   let aiFailureReason = "";
   let lastWeatherCity = "珠海";
@@ -166,10 +172,10 @@
     plan: "https://zsb.zcst.edu.cn/zsjh/list.htm",
     scholarship: "https://zsb.zcst.edu.cn/2021/0617/c4655a161739/page.htm",
     transfer: "https://zsb.zcst.edu.cn/2021/0617/c4655a161740/page.htm",
-    freshman: "https://zsb.zcst.edu.cn/2026/0713/c4470a193167/page.htm",
     campus: "https://www.zcst.edu.cn/xyfg_4603/list.htm",
     international: "https://iec.zcst.edu.cn/",
     news: "https://www.zcst.edu.cn/89/list.htm",
+    facultyOverview: "https://www.zcst.edu.cn/jsgk/list.htm",
     teachers: "https://www.zcst.edu.cn/msfc_4613/list.htm",
     logo: "https://www.zcst.edu.cn/xxbs/list.htm",
     map: "https://uri.amap.com/search?keyword=%E7%8F%A0%E6%B5%B7%E7%A7%91%E6%8A%80%E5%AD%A6%E9%99%A2",
@@ -189,7 +195,7 @@
     {
       test: /校车|公交|地铁|交通|打车|怎么去|到校|高铁|机场|导航/,
       links: (question) => [
-        ["2026 新生入学须知", official.freshman],
+        ["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"],
         ["珠科地图", official.map],
         [`官网检索“${getOfficialSearchTerm(question)}”`, getOfficialSearchUrl(getOfficialSearchTerm(question))]
       ]
@@ -226,7 +232,7 @@
     {
       test: /宿舍|住宿|门禁|新生|入学|报到|军训/,
       links: () => [
-        ["2026 新生入学须知", official.freshman],
+        ["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"],
         ["官网检索新生通知", getOfficialSearchUrl("新生入学")]
       ]
     },
@@ -281,8 +287,8 @@
       id: "college-count",
       test: /二级学院.*(几个|多少|几所|数量)|(多少个|几个|多少所).*二级学院|学院数量|学院有多少|有多少个学院/,
       title: "二级学院数量",
-      body: `<p>珠海科技学院现设 <mark>18 个二级学院</mark>。</p><p>学校同时开设 71 个本科专业，覆盖 9 大学科门类。</p>`,
-      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
+      body: `<p>珠海科技学院现设 <mark>{{fact:collegeCount}} 个二级学院</mark>。</p><p>学校同时开设 {{fact:majorCount}} 个本科专业，覆盖 {{fact:disciplineCount}} 大学科门类。</p>`,
+      source: "珠海科技学院官网《学校简介》，{{profileVerified}} 复核",
       links: [["学校简介", official.intro]],
       followups: ["学校有多少个本科专业？", "学校有几个学科门类？", "学校有多少在校生？"]
     },
@@ -290,8 +296,8 @@
       id: "major-count",
       test: /本科专业.*(多少|几个|数量)|(多少|几个).*本科专业|专业数|开设多少.*专业/,
       title: "本科专业数量",
-      body: `<p>学校目前开设 <mark>71 个本科专业</mark>，覆盖经济学、法学、文学、理学、工学、医学、管理学、艺术学、教育学 9 大学科门类。</p>`,
-      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
+      body: `<p>学校目前开设 <mark>{{fact:majorCount}} 个本科专业</mark>，覆盖经济学、法学、文学、理学、工学、医学、管理学、艺术学、教育学 {{fact:disciplineCount}} 大学科门类。</p>`,
+      source: "珠海科技学院官网《学校简介》，{{profileVerified}} 复核",
       links: [["全部专业", official.majors], ["学校简介", official.intro]],
       followups: ["学校有几个二级学院？", "有哪些国家级一流专业？", "可以按兴趣推荐专业吗？"]
     },
@@ -299,8 +305,8 @@
       id: "discipline-count",
       test: /学科门类|多少个学科|几个学科|学科数量|九大学科/,
       title: "学科门类数量",
-      body: `<p>学校本科专业覆盖 <mark>9 大学科门类</mark>：经济学、法学、文学、理学、工学、医学、管理学、艺术学、教育学。</p>`,
-      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
+      body: `<p>学校本科专业覆盖 <mark>{{fact:disciplineCount}} 大学科门类</mark>：经济学、法学、文学、理学、工学、医学、管理学、艺术学、教育学。</p>`,
+      source: "珠海科技学院官网《学校简介》，{{profileVerified}} 复核",
       links: [["学校简介", official.intro], ["专业介绍", official.majors]],
       followups: ["学校有多少个本科专业？", "学校有几个二级学院？", "优势专业有哪些？"]
     },
@@ -308,8 +314,8 @@
       id: "campus-area",
       test: /校园.*(多大|面积|几亩|多少亩)|占地.*(多少|几亩)|学校大不大/,
       title: "校园面积",
-      body: `<p>珠海科技学院校园占地面积约 <mark>2,421 亩</mark>，按滨海建筑风格整体规划。</p>`,
-      source: "校园面积沿用 2026-09 口径，当前官网简介页待复核",
+      body: `<p>珠海科技学院校园占地面积约 <mark>{{fact:campusArea}} 亩</mark>，按滨海建筑风格整体规划。</p>`,
+      source: "校园面积沿用 {{campusAreaVerified}} 口径，当前官网简介页待复核",
       links: [["学校简介", official.intro], ["校园风光", official.campus]],
       followups: ["学校环境怎么样？", "学校有多少在校生？", "从珠海机场到学校方便吗？"]
     },
@@ -317,8 +323,8 @@
       id: "student-count",
       test: /在校生.*(多少|几人|多少人|数量)|多少.*在校生|学生人数|有多少学生|学校有多少人/,
       title: "在校生规模",
-      body: `<p>学校现有全日制普通本科在校生 <mark>31,000 余名</mark>。</p>`,
-      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
+      body: `<p>学校现有全日制普通本科在校生 <mark>{{fact:studentCount}} 余名</mark>。</p>`,
+      source: "珠海科技学院官网《学校简介》，{{profileVerified}} 复核",
       links: [["学校简介", official.intro]],
       followups: ["学校有几个二级学院？", "学校有多少个本科专业？", "学校占地面积多大？"]
     },
@@ -362,9 +368,9 @@
       id: "faculty",
       test: /师资|老师怎么样|教师队伍|教授多不多|博导/,
       title: "师资力量",
-      body: `<p>学校官网公开数据包括：二级教授 18 名、博士生导师 44 名、省级教学名师 13 名、全国优秀教师 1 名。</p><p>不同学院和专业的教师配置会有差异，想了解某个专业可以继续指定专业名称。</p>`,
-      source: "珠海科技学院官网《学校简介》与《名师风采》",
-      links: [["学校简介", official.intro], ["名师风采", "https://www.zcst.edu.cn/msfc_4613/list.htm"]],
+      body: `<p>学校官网《师资概况》列有：二级教授 {{fact:facultySecondProfessors}} 名、博士生导师 {{fact:facultyDoctoralSupervisors}} 名、省级教学名师 {{fact:facultyProvincialTeachingStars}} 名、南粤优秀教师 {{fact:facultyNanyueTeachers}} 名。</p><p>不同学院和专业的教师配置会有差异，想了解某个专业可以继续指定专业名称。</p>`,
+      source: "珠海科技学院官网《师资概况》，{{profileVerified}} 复核",
+      links: [["师资概况", official.facultyOverview], ["名师风采", official.teachers]],
       followups: ["计算机专业师资怎么样？", "学校有多少个专业？", "学校排名怎么样？"]
     },
     {
@@ -383,7 +389,7 @@
       title: "校区位置",
       body: `<p>学校公开的日常办学地址为珠海市金湾区三灶镇安基东路 8 号的珠海金湾校区。招生与新生资料也统一使用这一地址。</p><p>如涉及继续教育、国际项目或特定合作办学地点，则需要看对应项目通知。</p>`,
       source: "珠海科技学院官网与招生网公开地址",
-      links: [["学校地址与新生资料", official.freshman], ["珠科地图", official.map]],
+      links: [["学校地址与新生资料", "{{source:freshman}}"], ["珠科地图", official.map]],
       followups: ["学校地址是什么？", "附近有地铁吗？", "怎么去学校？"]
     },
     {
@@ -401,16 +407,16 @@
       title: "走读与外宿",
       body: `<p>走读或外宿通常需要按学校学生管理和公寓管理规定申请，是否有年级、家庭或安全方面的条件，需要咨询辅导员和学院。</p><p>新生报到期间建议先按学校住宿安排办理，确认政策后再决定是否申请。</p>`,
       source: "校园住宿管理咨询说明",
-      links: [["2026 新生入学须知", official.freshman]],
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["宿舍几人间？", "宿舍可以自选吗？", "宿舍门禁几点？"]
     },
     {
       id: "dormitory-bathroom",
       test: /独立卫浴|独立卫生间|洗澡.*哪里|热水.*宿舍|宿舍.*热水|卫生间/,
       title: "宿舍卫浴与热水",
-      body: `<p>2026 年新生入学须知可以确认的是<strong>空调四人间</strong>，但不同宿舍楼栋的卫浴、热水和使用方式可能有差异。</p><p>建议在选宿舍前查看当年宿舍楼栋说明，或在新生群向辅导员确认具体楼栋配置。</p>`,
-      source: "珠海科技学院《2026 年新生入学须知》与公寓安排",
-      links: [["2026 新生入学须知", official.freshman]],
+      body: `<p>{{admissionsCycle}} 年新生入学须知可以确认的是<strong>空调四人间</strong>，但不同宿舍楼栋的卫浴、热水和使用方式可能有差异。</p><p>建议在选宿舍前查看当年宿舍楼栋说明，或在新生群向辅导员确认具体楼栋配置。</p>`,
+      source: "珠海科技学院《{{admissionsCycle}} 年新生入学须知》与公寓安排",
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["宿舍几人间？", "宿舍门禁几点？", "宿舍可以自选吗？"]
     },
     {
@@ -419,7 +425,7 @@
       title: "宿舍门禁与作息",
       body: `<p>宿舍门禁、熄灯和查寝要求可能按楼栋、学期或节假日调整，没有一条全年固定不变的时间。</p><p>新生可在入住时查看宿舍公告或询问宿管；晚归、请假和特殊出入通常需要按公寓管理规定登记。</p>`,
       source: "珠海科技学院学生公寓管理规定",
-      links: [["2026 新生入学须知", official.freshman]],
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["宿舍几人间？", "宿舍有独立卫浴吗？", "学校可以走读吗？"]
     },
     {
@@ -428,7 +434,7 @@
       title: "校门与出入管理",
       body: `<p>学校并非中学式的全封闭管理，但校门和宿舍通常有门禁、身份核验与请假管理制度。具体开放时段和访客规则以保卫处、辅导员及当期通知为准。</p>`,
       source: "珠海科技学院校园出入管理说明",
-      links: [["2026 新生入学须知", official.freshman], ["珠科地图", official.map]],
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"], ["珠科地图", official.map]],
       followups: ["宿舍门禁几点？", "学校可以走读吗？", "怎么联系学校？"]
     },
     {
@@ -437,7 +443,7 @@
       title: "校园外卖",
       body: `<p>校园内通常可以点外卖，但配送可能只能送到校门或指定外卖点，具体是否允许送入宿舍区以学校、保卫和公寓通知为准。</p><p>建议填写清楚楼栋或指定取餐点，并及时取餐。</p>`,
       source: "校园外卖配送说明 · 具体以现场规则为准",
-      links: [["2026 新生入学须知", official.freshman], ["校园风光", official.campus]],
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"], ["校园风光", official.campus]],
       followups: ["学校有几个食堂？", "宿舍门禁几点？", "校园生活怎么样？"]
     },
     {
@@ -463,8 +469,8 @@
       id: "military-prep",
       test: /军训.*(准备|带什么|需要|注意|累不累|辛苦吗)|(准备|带什么|注意).*军训/,
       title: "军训准备",
-      body: `<p>建议准备舒适运动鞋、吸汗袜子、防晒用品、大容量水杯、纸巾和透气衣物。训练期间注意补水、防暑和按时休息，身体不适要及时向教官或辅导员报告。</p><p>2026 级军训为 8 月 27 日至 9 月 12 日，共 17 天。</p>`,
-      source: "珠海科技学院 2026 级军训报道与校园军训常见建议",
+      body: `<p>建议准备舒适运动鞋、吸汗袜子、防晒用品、大容量水杯、纸巾和透气衣物。训练期间注意补水、防暑和按时休息，身体不适要及时向教官或辅导员报告。</p><p>{{admissionsCycle}} 级军训为 {{fact:militaryStart}}至{{fact:militaryEnd}}，共 {{fact:militaryDays}} 天。</p>`,
+      source: "珠海科技学院 {{admissionsCycle}} 级军训报道与校园军训常见建议",
       links: [["学校新闻", "https://www.zcst.edu.cn/89/list.htm"]],
       followups: ["军训多长时间？", "军训可以带手机吗？", "新生报到要看什么？"]
     },
@@ -472,8 +478,8 @@
       id: "military-training",
       test: /军训/,
       title: "军训时长",
-      body: `<p>根据学校 2026 级军训报道，军训时间为 <mark>8 月 27 日至 9 月 12 日，共 17 天</mark>。</p><p>建议准备舒适运动鞋、防晒用品、水杯和透气衣物；具体日程以当年军训通知为准。</p>`,
-      source: "珠海科技学院二级学院 2026 级军训报道",
+      body: `<p>根据学校 {{admissionsCycle}} 级军训报道，军训时间为 <mark>{{fact:militaryStart}}至{{fact:militaryEnd}}，共 {{fact:militaryDays}} 天</mark>。</p><p>建议准备舒适运动鞋、防晒用品、水杯和透气衣物；具体日程以当年军训通知为准。</p>`,
+      source: "珠海科技学院二级学院 {{admissionsCycle}} 级军训报道",
       links: [["学校新闻", "https://www.zcst.edu.cn/89/list.htm"]],
       followups: ["军训要准备什么？", "新生报到要看什么？", "学校宿舍几人间？"]
     },
@@ -483,7 +489,7 @@
       title: "提前寄快递",
       body: `<p>可以提前寄到学校，但不建议寄得太早，以免站点保管时间过长或被退回。建议临近报到再寄，收件人写本人姓名和手机号，地址使用：广东省珠海市金湾区三灶镇安基东路 8 号珠海科技学院，邮编 519041。</p><p>大件行李也可考虑到校后购买或使用校园代收点。</p>`,
       source: "校园快递与新生收件常见说明",
-      links: [["新生入学须知", official.freshman]],
+      links: [["新生入学须知", "{{source:freshman}}"]],
       followups: ["快递点在哪里？", "新生报到要带什么？", "宿舍几人间？"]
     },
     {
@@ -494,7 +500,7 @@
       source: "校园快递指引汇总 · 站点可能随学期调整",
       links: [
         ["地图搜索", "https://uri.amap.com/search?keyword=%E7%8F%A0%E6%B5%B7%E7%A7%91%E6%8A%80%E5%AD%A6%E9%99%A2%E5%BF%AB%E9%80%92%E4%B8%AD%E5%BF%83"],
-        ["新生入学须知", official.freshman]
+        ["新生入学须知", "{{source:freshman}}"]
       ],
       followups: ["学校地址是什么？", "新生报到怎么安排？", "宿舍几人间？"]
     },
@@ -588,19 +594,19 @@
     {
       id: "tuition",
       test: /学费.*(多少|多少钱|标准)|(多少|多少钱).*学费|一年.*多少钱|每年.*多少钱|费用多少|收费多少/,
-      title: "2026 年学费与住宿费",
-      body: `<p>根据学校 2026 年新生入学须知：</p><ul><li>艺术类相关专业学费约 <strong>34,000 元/学年</strong>。</li><li>数据科学与大数据技术约 <strong>38,000 元/学年</strong>。</li><li>其他专业约 <strong>31,000 元/学年</strong>。</li><li>住宿费 <strong>3,000 元/学年</strong>，空调四人间，不含水电费。</li></ul><p>不同专业和年份可能有调整，请以录取通知书及当年收费标准为准。</p>`,
-      source: "珠海科技学院《2026 年新生入学须知》",
-      links: [["2026 新生入学须知", official.freshman]],
+      title: "{{admissionsCycle}} 年学费与住宿费",
+      body: `<p>根据学校 {{admissionsCycle}} 年新生入学须知：</p><ul><li>艺术类相关专业学费约 <strong>{{fact:tuitionArt}} 元/学年</strong>。</li><li>数据科学与大数据技术约 <strong>{{fact:tuitionDataScience}} 元/学年</strong>。</li><li>其他专业约 <strong>{{fact:tuitionGeneral}} 元/学年</strong>。</li><li>住宿费 <strong>{{fact:accommodationFee}} 元/学年</strong>，空调四人间，不含水电费。</li></ul><p>不同专业和年份可能有调整，请以录取通知书及当年收费标准为准。</p>`,
+      source: "珠海科技学院《{{admissionsCycle}} 年新生入学须知》",
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["住宿费多少钱？", "新生奖学金怎么评？", "学校宿舍几人间？"]
     },
     {
       id: "dormitory",
       test: /宿舍|寝室|住宿费|几人间|有空调|空调.*宿舍|宿舍.*空调/,
       title: "宿舍与住宿费",
-      body: `<p>根据 2026 年新生入学须知，学校住宿标准为 <mark>3,000 元/生/学年</mark>，<strong>空调四人间，不含水电费</strong>。</p><p>不同楼栋的具体布局和生活配套可能略有差异，宿舍由新生按当年线上报到流程选择或安排。</p>`,
-      source: "珠海科技学院《2026 年新生入学须知》",
-      links: [["2026 新生入学须知", official.freshman]],
+      body: `<p>根据 {{admissionsCycle}} 年新生入学须知，学校住宿标准为 <mark>{{fact:accommodationFee}} 元/生/学年</mark>，<strong>空调四人间，不含水电费</strong>。</p><p>不同楼栋的具体布局和生活配套可能略有差异，宿舍由新生按当年线上报到流程选择或安排。</p>`,
+      source: "珠海科技学院《{{admissionsCycle}} 年新生入学须知》",
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["宿舍可以自选吗？", "住宿费多少钱？", "学校有几个食堂？"]
     },
     {
@@ -643,9 +649,9 @@
       id: "checkin-time",
       test: /(什么时候|哪天|几号|时间).*报到|报到.*(什么时候|哪天|几号|时间)|开学时间/,
       title: "新生报到时间",
-      body: `<p>2026 级新生的具体报到日期写在<strong>录取通知书</strong>上，学校提醒不要提前或延期报到；无故逾期两周不报到会取消入学资格。</p><p>到校前还需要完成缴费和线上报到等步骤，具体以当年《新生入学须知》为准。</p>`,
-      source: "珠海科技学院《2026 年新生入学须知》",
-      links: [["2026 新生入学须知", official.freshman]],
+      body: `<p>{{admissionsCycle}} 级新生的具体报到日期写在<strong>录取通知书</strong>上，学校提醒不要提前或延期报到；无故逾期两周不报到会取消入学资格。</p><p>到校前还需要完成缴费和线上报到等步骤，具体以当年《新生入学须知》为准。</p>`,
+      source: "珠海科技学院《{{admissionsCycle}} 年新生入学须知》",
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["新生报到要带什么？", "学费多少钱？", "军训多长时间？"]
     },
     {
@@ -680,7 +686,7 @@
       test: /辅修|第二专业/,
       title: "辅修与辅修学位",
       body: `<p>学校公开信息显示，开设辅修专业 4 个：商务英语、日语、应用统计学、会计；开设辅修学士学位专业 2 个：商务英语、金融学。</p><p>报名条件与开班安排以教务处当年通知为准。</p>`,
-      source: "珠海科技学院招生网 2026 年常见问答",
+      source: "珠海科技学院招生网 {{admissionsCycle}} 年常见问答",
       links: [["招生常见问答", official.faq], ["官网检索教务通知", official.jwc]],
       followups: ["可以修双学位吗？", "转专业难吗？", "特色班有哪些？"]
     },
@@ -697,8 +703,8 @@
       id: "featured-class",
       test: /特色班|实验班|订单班|哪些班/,
       title: "特色班",
-      body: `<p>学校 2026 年公开信息提到设置 28 个特色班，聚焦人工智能、低空经济、生物医药、新能源、金融科技、粤澳跨境服务等方向。</p><p>特色班通常在入学后于二级学院内选拔，学校公开说明不额外收取费用；具体专业和名额以当年通知为准。</p>`,
-      source: "珠海科技学院招生网 2026 年常见问答",
+      body: `<p>学校 {{admissionsCycle}} 年公开信息提到设置 28 个特色班，聚焦人工智能、低空经济、生物医药、新能源、金融科技、粤澳跨境服务等方向。</p><p>特色班通常在入学后于二级学院内选拔，学校公开说明不额外收取费用；具体专业和名额以当年通知为准。</p>`,
+      source: "珠海科技学院招生网 {{admissionsCycle}} 年常见问答",
       links: [["特色班介绍", "https://www.zcst.edu.cn/tsbjs/list.htm"], ["招生常见问答", official.faq]],
       followups: ["特色班怎么选拔？", "低空经济有哪些专业？", "学校有哪些优势专业？"]
     },
@@ -724,9 +730,9 @@
       id: "household-registration",
       test: /迁户口|户口迁移|需要迁户口|转户口/,
       title: "新生户口迁移",
-      body: `<p>根据 2026 年新生入学须知，新生<strong>可以不迁移户口</strong>，也可以根据个人需要办理迁移。选择迁移的，迁入地址为广东省珠海市金湾区安基东路 8 号。</p><p>户口迁入学校后，毕业时需要按就业去向迁出。办理材料和流程见当年入学须知。</p>`,
-      source: "珠海科技学院《2026 年新生入学须知》",
-      links: [["2026 新生入学须知", official.freshman]],
+      body: `<p>根据 {{admissionsCycle}} 年新生入学须知，新生<strong>可以不迁移户口</strong>，也可以根据个人需要办理迁移。选择迁移的，迁入地址为广东省珠海市金湾区安基东路 8 号。</p><p>户口迁入学校后，毕业时需要按就业去向迁出。办理材料和流程见当年入学须知。</p>`,
+      source: "珠海科技学院《{{admissionsCycle}} 年新生入学须知》",
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["新生档案怎么转？", "报到要带什么？", "新生报到时间是什么时候？"]
     },
     {
@@ -735,16 +741,16 @@
       title: "新生档案",
       body: `<p>新生档案通常由毕业中学或当地招生考试机构按规定转递，部分省份允许新生自带密封档案。不要自行拆封。</p><p>具体寄送地址、是否允许自带以及提交时间，请查看当年录取材料和新生入学须知，或直接联系辅导员。</p>`,
       source: "珠海科技学院新生报到与档案说明",
-      links: [["2026 新生入学须知", official.freshman], ["招生网", official.admissions]],
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"], ["招生网", official.admissions]],
       followups: ["需要迁户口吗？", "新生报到要带什么？", "怎么联系招生办？"]
     },
     {
       id: "tuition-payment",
       test: /学费.*分期|分期.*学费|学费.*怎么交|缴费方式|怎么缴费/,
       title: "学费缴纳方式",
-      body: `<p>2026 年新生入学须知要求通过支付宝校园缴费系统缴纳学费和住宿费，并给出了规定缴费时间。公开须知没有说明常规分期缴费方式。</p><p>如果确有困难，应先联系学校财务、学生资助或招生部门确认可行安排。</p>`,
-      source: "珠海科技学院《2026 年新生入学须知》",
-      links: [["2026 新生入学须知", official.freshman]],
+      body: `<p>{{admissionsCycle}} 年新生入学须知要求通过支付宝校园缴费系统缴纳学费和住宿费，并给出了规定缴费时间。公开须知没有说明常规分期缴费方式。</p><p>如果确有困难，应先联系学校财务、学生资助或招生部门确认可行安排。</p>`,
+      source: "珠海科技学院《{{admissionsCycle}} 年新生入学须知》",
+      links: [["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["学费多少钱？", "助学贷款怎么申请？", "新生奖学金怎么评？"]
     },
     {
@@ -774,7 +780,7 @@
       title: "校园服务",
       body: `<p>校园卡、校园网、水电缴费和报修一般通过学校线上服务入口或后勤通知办理。新生的具体激活方式通常随录取材料或报到流程发布。</p><p>如果涉及账号、缴费异常或门禁权限，建议优先联系辅导员、后勤或学校信息服务部门核实。</p>`,
       source: "珠海科技学院校园服务入口",
-      links: [["学校官网", official.home], ["2026 新生入学须知", official.freshman]],
+      links: [["学校官网", official.home], ["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]],
       followups: ["新生报到流程是什么？", "宿舍几人间？", "怎么联系学校？"]
     },
     {
@@ -783,7 +789,7 @@
       title: "医疗与心理支持",
       body: `<p>如果身体不适，优先联系辅导员、宿舍管理员或学校医疗点；出现紧急情况应直接拨打急救电话。</p><p>学校的医务室位置、医保报销和心理咨询预约方式会随学期公布，建议查看学生工作或后勤通知。遇到严重心理困扰时，也可以联系学校心理中心或可信赖的老师。</p>`,
       source: "校园健康与心理支持说明",
-      links: [["学校官网", official.home], ["新生入学须知", official.freshman]],
+      links: [["学校官网", official.home], ["新生入学须知", "{{source:freshman}}"]],
       followups: ["怎么联系学校？", "新生报到要注意什么？", "校园生活怎么样？"]
     },
     {
@@ -834,8 +840,8 @@
       body: `
         <p><strong>珠海科技学院</strong>的前身是吉林大学珠海学院，2004 年成立，2021 年转设为独立建制的全日制普通本科高校。学校位于广东珠海，是一所民办本科院校，也是广东省硕士学位授予立项建设单位。</p>
         <ul>
-          <li>现有 <mark>18 个二级学院、71 个本科专业</mark>，覆盖 9 大学科门类。</li>
-          <li>全日制本科在校生约 <strong>31,000 人</strong>，校园占地约 <strong>2,421 亩</strong>。</li>
+          <li>现有 <mark>{{fact:collegeCount}} 个二级学院、{{fact:majorCount}} 个本科专业</mark>，覆盖 {{fact:disciplineCount}} 大学科门类。</li>
+          <li>全日制本科在校生约 <strong>{{fact:studentCount}} 人</strong>，校园占地约 <strong>{{fact:campusArea}} 亩</strong>。</li>
           <li>坚持“地方性、应用型”办学定位，重点布局大健康、集成电路与工业软件、低空经济等方向。</li>
         </ul>
         <p>如果你在意的是“适合什么样的学生”，可以继续问专业、升学、就业或校园生活。</p>
@@ -844,7 +850,7 @@
         ["学校简介", official.intro],
         ["专业介绍", official.majors]
       ],
-      source: "珠海科技学院官网《学校简介》（概况 2026-12-09 复核，面积沿用 2026-09）",
+      source: "珠海科技学院官网《学校简介》（概况 {{profileVerified}} 复核，面积沿用 {{campusAreaVerified}}）",
       followups: ["学校有哪些王牌专业？", "珠科的升学就业怎么样？", "校园生活方便吗？"]
     },
     {
@@ -911,7 +917,7 @@
         ["专业介绍", official.majors],
         ["特色班介绍", "https://www.zcst.edu.cn/tsbjs/list.htm"]
       ],
-      source: "珠海科技学院官网专业介绍与招生网 2026 常见问答",
+      source: "珠海科技学院官网专业介绍与招生网 {{admissionsCycle}} 常见问答",
       followups: ["工业软件专业学什么？", "低空经济方向有哪些专业？", "转专业有什么限制？"]
     },
     {
@@ -993,18 +999,18 @@
         "招生范围"
       ],
       body: `
-        <p>根据学校招生网公开的 2026 年信息，学校计划面向全国 <strong>31 个省（自治区、直辖市）</strong>招收本科生 <mark>7,300 人</mark>。</p>
+        <p>根据学校招生网公开的 {{admissionsCycle}} 年信息，学校计划面向全国 <strong>{{fact:admissionProvinces}} 个省（自治区、直辖市）</strong>招收本科生 <mark>{{fact:admissionTotal}} 人</mark>。</p>
         <ul>
-          <li>广东省计划 5,208 人，省外计划 2,019 人。</li>
+          <li>广东省计划 {{fact:admissionGuangdong}} 人，省外计划 {{fact:admissionOutProvince}} 人。</li>
           <li>广东省普通类计划按历史、物理等不同选科组合分别安排。</li>
           <li>最终招生计划、专业组与选科要求，应以生源省份教育考试院公布的数据为准。</li>
         </ul>
       `,
       links: [
-        ["2026 招生计划", official.plan],
+        ["{{admissionsCycle}} 招生计划", official.plan],
         ["招生常见问答", official.faq]
       ],
-      source: "珠海科技学院招生网《常见问答》，2026 年招生信息",
+      source: "珠海科技学院招生网《常见问答》，{{admissionsCycle}} 年招生信息",
       followups: ["广东招多少人？", "往年录取分数在哪里看？", "服从调剂会退档吗？"]
     },
     {
@@ -1053,7 +1059,7 @@
         "转入"
       ],
       body: `
-        <p>根据珠科招生网公开的 2026 年说明，普通类学生入学一个学期后，转入转出普通类专业实行<strong>“零门槛”</strong>：不面试、不考试，也不设高考成绩、期末成绩或单科成绩要求，提出申请即可转入其他普通类专业。</p>
+        <p>根据珠科招生网公开的 {{admissionsCycle}} 年说明，普通类学生入学一个学期后，转入转出普通类专业实行<strong>“零门槛”</strong>：不面试、不考试，也不设高考成绩、期末成绩或单科成绩要求，提出申请即可转入其他普通类专业。</p>
         <ul>
           <li>艺术类、体育类、音乐类只能在同类别专业内互转；舞蹈编导不可转入或转出。</li>
           <li>“零门槛”不代表随时办理，仍需遵守学校当学期的申请时间、名额与学籍管理流程。</li>
@@ -1064,7 +1070,7 @@
         ["转专业政策", official.transfer],
         ["招生常见问答", official.faq]
       ],
-      source: "珠海科技学院招生网《常见问答》，2026 年",
+      source: "珠海科技学院招生网《常见问答》，{{admissionsCycle}} 年",
       followups: ["大一什么时候可以申请？", "艺术类能转普通专业吗？", "转专业后宿舍会调整吗？"]
     },
     {
@@ -1095,7 +1101,7 @@
         ["奖助学金政策", official.scholarship],
         ["招生常见问答", official.faq]
       ],
-      source: "珠海科技学院招生网奖助政策与 2026 年常见问答",
+      source: "珠海科技学院招生网奖助政策与 {{admissionsCycle}} 年常见问答",
       followups: ["新生奖学金怎么评？", "可以申请助学贷款吗？", "各专业学费在哪里看？"]
     },
     {
@@ -1128,7 +1134,7 @@
       `,
       links: [
         ["校园风光", official.campus],
-        ["2026 新生入学须知", official.freshman]
+        ["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"]
       ],
       source: "珠海科技学院官网《学校简介》与招生网新生入学须知",
       followups: ["宿舍情况怎么查？", "学校地址在哪里？", "图书馆有什么资源？"]
@@ -1165,10 +1171,10 @@
         </ul>
       `,
       links: [
-        ["2026 新生入学须知", official.freshman],
+        ["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"],
         ["在地图中查看", "https://uri.amap.com/search?keyword=%E7%8F%A0%E6%B5%B7%E7%A7%91%E6%8A%80%E5%AD%A6%E9%99%A2"]
       ],
-      source: "珠海科技学院官网联系地址与 2026 新生入学须知",
+      source: "珠海科技学院官网联系地址与 {{admissionsCycle}} 新生入学须知",
       followups: ["学校周边方便吗？", "新生报到要带什么？", "招生办联系方式？"]
     },
     {
@@ -1225,11 +1231,11 @@
         </ul>
       `,
       links: [
-        ["2026 新生入学须知", official.freshman],
+        ["{{admissionsCycle}} 新生入学须知", "{{source:freshman}}"],
         ["招生信息", "https://zsb.zcst.edu.cn/4470/list.htm"],
         ["招生常见问答", official.faq]
       ],
-      source: "珠海科技学院招生网 2026 年新生入学须知",
+      source: "珠海科技学院招生网 {{admissionsCycle}} 年新生入学须知",
       followups: ["军训怎么安排？", "报到需要带什么？", "可以提前寄行李吗？"]
     },
     {
@@ -1261,7 +1267,7 @@
         ["招生常见问答", official.faq],
         ["就业网", "https://job.zcst.edu.cn/"]
       ],
-      source: "珠海科技学院招生网 2026 年常见问答与学校官网",
+      source: "珠海科技学院招生网 {{admissionsCycle}} 年常见问答与学校官网",
       followups: ["哪些专业升学表现好？", "学校有硕士点吗？", "实习机会多吗？"]
     },
     {
@@ -1291,7 +1297,7 @@
         ["国际交流与合作处", official.international],
         ["招生常见问答", official.faq]
       ],
-      source: "珠海科技学院官网与招生网 2026 年国际项目信息",
+      source: "珠海科技学院官网与招生网 {{admissionsCycle}} 年国际项目信息",
       followups: ["2+2 项目怎么申请？", "港澳硕士保荐有哪些学校？", "国际项目费用多少？"]
     },
     {
@@ -1343,6 +1349,7 @@
 
   function applyKnowledgeMeta(meta) {
     if (!meta || meta.schemaVersion !== 1) return;
+    loadedKnowledgeMeta = meta;
 
     Object.entries(meta.facts || {}).forEach(([key, fact]) => {
       document.querySelectorAll(`[data-fact-value="${key}"]`).forEach((element) => {
@@ -1404,14 +1411,53 @@
   }
 
   async function loadKnowledgeMeta() {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 2000);
     try {
-      const response = await fetch("./knowledge-meta.json", { cache: "no-store" });
+      const response = await fetch("./knowledge-meta.json", {
+        cache: "no-store",
+        signal: controller.signal
+      });
       if (!response.ok) throw new Error(`Knowledge metadata request failed: ${response.status}`);
       applyKnowledgeMeta(await response.json());
     } catch {
-      const dataNote = document.querySelector("#dataFreshnessNote");
-      if (dataNote) dataNote.textContent = "资料状态未能加载 · 请以学校官网最新通知为准 · 非官方学习工具";
+      // Keep the last known status already rendered in HTML instead of exposing a loading state.
+    } finally {
+      window.clearTimeout(timeout);
     }
+  }
+
+  function resolveKnowledgeTokens(value) {
+    return String(value || "").replace(/\{\{([a-zA-Z0-9:_-]+)\}\}/g, (_, token) => {
+      if (token.startsWith("fact:")) {
+        const key = token.slice(5);
+        const factValue = loadedKnowledgeMeta?.facts?.[key]?.display;
+        if (factValue) return String(factValue);
+        return document.querySelector(`[data-fact-value="${key}"]`)?.textContent?.trim() || "以官网最新数据为准";
+      }
+      if (token === "profileVerified") {
+        return loadedKnowledgeMeta?.pageStatus?.profileRevalidatedAt
+          || document.querySelector("#dataFreshnessNote")?.textContent.match(/概况\s*([0-9.]+)\s*复核/)?.[1]
+          || "上次已知日期";
+      }
+      if (token === "campusAreaVerified") {
+        return loadedKnowledgeMeta?.facts?.campusArea?.lastVerified?.slice(0, 7)
+          || document.querySelector('[data-fact-key="campusArea"]')?.title.match(/20\d{2}[.-]\d{2}/)?.[0]
+          || "上次已知日期";
+      }
+      if (token === "admissionsCycle") {
+        return String(
+          loadedKnowledgeMeta?.pageStatus?.admissionsCycle
+          || document.querySelector("#dataFreshnessNote")?.textContent.match(/招生\s*(\d{4})\s*口径/)?.[1]
+          || "当年"
+        );
+      }
+      if (token.startsWith("source:")) {
+        const sourceKey = token.slice(7);
+        return loadedKnowledgeMeta?.sourceUrls?.[sourceKey] || official.admissions;
+      }
+      return "";
+    });
   }
 
   function matchesLocalRule(text, rule) {
@@ -1538,15 +1584,19 @@
   }
 
   function answer(id, title, body, source, options = {}) {
-    const sourceMeta = getSourcePresentation(id, source, options.links || [], options.sourceKind);
+    const links = (options.links || []).map(([label, url]) => [
+      resolveKnowledgeTokens(label),
+      resolveKnowledgeTokens(url)
+    ]);
+    const sourceMeta = getSourcePresentation(id, source, links, options.sourceKind);
     return {
       id,
-      title,
-      body,
-      source: sourceMeta.text,
+      title: resolveKnowledgeTokens(title),
+      body: resolveKnowledgeTokens(body),
+      source: resolveKnowledgeTokens(sourceMeta.text),
       sourceKind: sourceMeta.kind,
       sourceLabel: sourceMeta.label,
-      links: options.links || [],
+      links,
       followups: options.followups || [],
       serviceNotice: options.serviceNotice || ""
     };
@@ -2184,7 +2234,7 @@
     article.className = "message message--assistant";
     article.dataset.intent = entry.id;
     const links = (entry.links || [])
-      .map(([label, url]) => `<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(label)}<span aria-hidden="true">↗</span></a>`)
+      .map(([label, url]) => `<a href="${escapeHtml(resolveKnowledgeTokens(url))}" target="_blank" rel="noreferrer">${escapeHtml(resolveKnowledgeTokens(label))}<span aria-hidden="true">↗</span></a>`)
       .join("");
     const followups = (entry.followups || [])
       .map((label) => `<button class="followup-button" type="button" data-question="${escapeHtml(label)}">${escapeHtml(label)}</button>`)
@@ -2608,10 +2658,11 @@
       showToast("当前浏览器没有语音识别接口，可改用 Edge、Safari、Chrome，或使用手机系统键盘听写");
     }
   });
-  loadKnowledgeMeta();
   initializeVoiceInput();
   adjustTextarea();
-  restoreHistory().catch(() => setIntroVisible(true));
+  loadKnowledgeMeta().finally(() => {
+    restoreHistory().catch(() => setIntroVisible(true));
+  });
   if (window.matchMedia("(min-width: 821px)").matches) {
     window.setTimeout(() => input.focus({ preventScroll: true }), 700);
   }

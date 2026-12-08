@@ -7,14 +7,16 @@
 - 下次季度复核截止：2026-12-15
 - “2421 亩”来源沿用 2026.09 口径，当前简介页未重新出现该数字，状态为“待复核”
 - 官方数据入口：`knowledge-meta.json`
+- 官方域名允许：`zcst.edu.cn`、`xszz.edu.cn`、`jluzh.edu.cn`、`xxgk.zcst.edu.cn` 及其子域名
 
 ## 每次核查步骤
 
 1. 打开学校简介、招生网常见问答、招生计划、奖助政策和新生入学须知。
 2. 更新 `knowledge-meta.json` 中的数值、`lastVerified`、`status` 和来源 URL。
-3. 如果数值变化，同步修改 `app.js` 中对应的高频问答和 DeepSeek Worker 的校园事实。
-4. 在 375px 和桌面尺寸各测试一次相关问答，确认答案、来源和缓存版本。
-5. 提交时在 Git commit 中写明本次核验日期和变化项。
+3. 招生年度变化时，同时更新 `pageStatus.admissionsCycle` 和 `sourceUrls.freshman`。
+4. 如果数值变化，同步修改 `app.js` 中对应的高频问答和 DeepSeek Worker 的校园事实。
+5. 在 375px 和桌面尺寸各测试一次相关问答，确认答案、来源和缓存版本。
+6. 提交时在 Git commit 中写明本次核验日期和变化项。
 
 ## 必查事实
 
