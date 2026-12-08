@@ -25,7 +25,7 @@
 - `styles.css`：界面、响应式布局与动画
 - `app.js`：本地问答知识库和交互逻辑
 - `assistant.webmanifest`：手机安装配置
-- `assistant-sw.js`：离线缓存
+- `sw.js`：离线缓存与旧版本升级
 - `assistant-icon.svg`：应用图标
 
 原有“追问局 · Prompt Distiller”保留在 `prompt-distiller.html`，说明见 `README-PROMPT-DISTILLER.md`。

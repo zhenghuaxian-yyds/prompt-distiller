@@ -1,9 +1,11 @@
-const CACHE_NAME = "prompt-distiller-v3";
+const CACHE_NAME = "zhu-xiaoke-shell-v2";
 const APP_SHELL = [
   "./",
-  "./prompt-distiller.html",
-  "./manifest.webmanifest",
-  "./icon.svg"
+  "./index.html",
+  "./styles.css",
+  "./app.js",
+  "./assistant.webmanifest",
+  "./assistant-icon.svg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -26,40 +28,26 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
-
-  if (event.request.mode === "navigate" || event.request.destination === "document") {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          return response;
-        })
-        .catch(() =>
-          caches.match(event.request).then((cached) =>
-            cached || caches.match("./prompt-distiller.html")
-          )
-        )
-    );
-    return;
-  }
+  const appPaths = new Set(APP_SHELL.map((path) => new URL(path, self.location.href).pathname));
+  if (!appPaths.has(requestUrl.pathname)) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-
-      return fetch(event.request).then((response) => {
+    fetch(event.request)
+      .then((response) => {
         if (!response || response.status !== 200 || response.type !== "basic") {
           return response;
         }
-
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return response;
-      });
-    })
+      })
+      .catch(() => caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return event.request.mode === "navigate"
+          ? caches.match("./index.html")
+          : new Response("", { status: 503, statusText: "Offline" });
+      }))
   );
 });

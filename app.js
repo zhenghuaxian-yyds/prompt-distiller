@@ -871,7 +871,7 @@
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./assistant-sw.js").catch(() => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
         // Offline support is an enhancement; the assistant works without it.
       });
     });
