@@ -251,6 +251,7 @@
     {
       id: "student-activities",
       test: /社团|学生组织|校园活动|课外活动|学生会|活动多不多/,
+      core: /学生组织|校园活动|课外活动|学生会|活动多不多|社团.*(?:多少|几个|哪些|数量|多不多)|(?:多少|几个|哪些|数量).*社团|^学校有?社团(?:吗|么|呢)?$/,
       title: "社团与校园活动",
       body: `<p>学校官网公开信息提到：校级学生组织 5 个、院级学生组织 105 个、学生社团 72 个，近三年开展校园文化活动 825 场。</p>`,
       source: "珠海科技学院官网首页公开数据",
@@ -323,6 +324,7 @@
     {
       id: "sports-facilities",
       test: /体育设施|操场|球场|体育馆|跑步|运动场|健身/,
+      core: /体育设施|操场|球场|体育馆|跑步|运动场|风雨足球场/,
       title: "体育与运动设施",
       body: `<p>学校有风雨足球场等运动场地，军训和大型活动常在风雨足球场举行。篮球、羽毛球等具体场馆的开放与预约方式可能按学期调整，可查看校园地图和场馆公告。</p>`,
       source: "珠海科技学院校园设施与军训报道",
@@ -668,6 +670,8 @@
     {
       id: "campus-transport-help",
       test: /电动车|自行车|停车|校门|校内交通|校车|打车|公交/,
+      core: /电动车|自行车|停车|校门|校内交通|打车|公交/,
+      reject: /校车/,
       title: "校园交通",
       body: `<p>校外到校可导航“珠海科技学院”，地址为广东省珠海市金湾区三灶镇安基东路 8 号。校内电动车、自行车、停车和校门管理规则以保卫处、后勤及当年通知为准。</p>`,
       source: "珠海科技学院地址与校园交通说明",
@@ -1214,6 +1218,12 @@
       .replace(/[\s\u3000，。！？、,.!?;；:："'“”‘’（）()【】[\]<>《》]/g, "");
   }
 
+  function matchesLocalRule(text, rule) {
+    return rule.test.test(text)
+      && (!rule.core || rule.core.test(text))
+      && (!rule.reject || !rule.reject.test(text));
+  }
+
   function findStaticAnswer(question) {
     const text = normalize(question);
     let best = null;
@@ -1224,7 +1234,8 @@
       entry.keywords.forEach((keyword) => {
         const needle = normalize(keyword);
         if (needle && text.includes(needle)) {
-          score += Math.max(2, needle.length * 1.25);
+          const exactPhraseBonus = text === needle ? 2 : 0;
+          score += Math.max(2.5, needle.length * 1.5) + exactPhraseBonus;
         }
       });
       if (normalize(entry.title).length && text.includes(normalize(entry.title))) {
@@ -1236,7 +1247,7 @@
       }
     });
 
-    if (best && bestScore >= 2) {
+    if (best && bestScore >= 4.5) {
       return best;
     }
 
@@ -1579,7 +1590,7 @@
   }
 
   function getQuickFactAnswer(text) {
-    const rule = QUICK_FACT_RULES.find((item) => item.test.test(text));
+    const rule = QUICK_FACT_RULES.find((item) => matchesLocalRule(text, item));
     if (!rule) return null;
     return answer(rule.id, rule.title, rule.body, rule.source, {
       links: rule.links,
@@ -1588,7 +1599,7 @@
   }
 
   function getTopicFallbackAnswer(text) {
-    const rule = TOPIC_FALLBACK_RULES.find((item) => item.test.test(text));
+    const rule = TOPIC_FALLBACK_RULES.find((item) => matchesLocalRule(text, item));
     if (!rule) return null;
     return answer(rule.id, rule.title, rule.body, rule.source, {
       links: rule.links,
