@@ -10,10 +10,10 @@
   <meta property="og:description" content="校园问题、日常问候、实时天气，都可以问吉小珠。">
   <meta property="og:type" content="website">
   <title>吉小珠 · 珠海科技学院问答助手</title>
-  <link rel="manifest" href="./assistant.webmanifest?v=iteration6">
-  <link rel="icon" href="./assistant-icon.png?v=iteration6" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=iteration6">
-  <link rel="stylesheet" href="./brand.css?v=iteration6">
+  <link rel="manifest" href="./assistant.webmanifest?v=iteration7">
+  <link rel="icon" href="./assistant-icon.png?v=iteration7" type="image/png">
+  <link rel="stylesheet" href="./styles.css?v=iteration7">
+  <link rel="stylesheet" href="./brand.css?v=iteration7">
 </head>
 <body>
   <div class="page-glow page-glow--one" aria-hidden="true"></div>
@@ -130,7 +130,7 @@
                   <span><i></i> 校园资料</span>
                   <span><i></i> 日常对话</span>
                   <span><i></i> 珠海天气</span>
-                  <span><i></i> 语音输入</span>
+                  <span><i></i> 语音转文字</span>
                 </div>
               </div>
             </div>
@@ -213,7 +213,7 @@
             id="voiceButton"
             type="button"
             aria-label="语音输入"
-            title="语音输入"
+            title="语音转文字（完成后可修改）"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="8" y="3" width="8" height="12" rx="4"/>
@@ -228,7 +228,7 @@
           </button>
         </form>
         <div class="composer-meta" id="inputHint">
-          <span>Enter 发送 <i></i> 麦克风语音输入</span>
+          <span>Enter 发送 <i></i> 语音转文字后，确认再发送</span>
           <button type="button" id="randomQuestionButton">换个问题 <span aria-hidden="true">✦</span></button>
         </div>
         <p class="ai-note">校园信息请以学校官方最新发布为准 · 部分自由问答由 DeepSeek 补充</p>
@@ -240,10 +240,10 @@
     <button class="dialog-close" id="closeAboutButton" type="button" aria-label="关闭说明">×</button>
     <p class="eyebrow eyebrow--dark"><span></span> ABOUT JI XIAOZHU</p>
     <h2>关于吉小珠</h2>
-    <p>吉小珠是面向手机与电脑的校园问答助手。它优先使用经过整理的校园事实，无法命中的自由问题可交给 DeepSeek 补充回答，并支持浏览器语音输入。</p>
+    <p>吉小珠是面向手机与电脑的校园问答助手。它优先使用经过整理的校园事实，无法命中的自由问题可交给 DeepSeek 补充回答，并支持浏览器语音转文字。</p>
     <div class="dialog-grid">
       <div><strong>资料口径</strong><span>学校简介数据截至 2026 年 9 月；招生信息以 2026 年公开内容为参考。</span></div>
-      <div><strong>隐私说明</strong><span>历史对话保存在本机。天气查询会发送城市坐标；语音权限仅在点击麦克风后请求；无法命中的问题会发送给 DeepSeek 代理。</span></div>
+      <div><strong>隐私说明</strong><span>历史对话保存在本机。天气查询会发送城市坐标；语音权限仅在点击麦克风后请求，转写结果会先写入输入框供你修改，不会自动发送；无法命中的问题会发送给 DeepSeek 代理。</span></div>
       <div><strong>视觉来源</strong><span>粉色、白色及校徽视觉参考珠海科技学院官网《学校标识》。</span></div>
       <div><strong>特别提示</strong><span>这是非官方学习工具，不替代学校正式通知、招生章程或工作人员答复。</span></div>
     </div>
@@ -255,7 +255,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./ai-config.js?v=deepseek4" defer></script>
-  <script src="./app.js?v=deepseek4" defer></script>
+  <script src="./ai-config.js?v=voice1" defer></script>
+  <script src="./app.js?v=voice1" defer></script>
 </body>
 </html>

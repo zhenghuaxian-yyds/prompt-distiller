@@ -33,7 +33,9 @@
   let voiceInterim = "";
   let voiceBaseText = "";
   let voiceHadError = false;
-  let voiceShouldSubmit = false;
+  let voiceLocalReady = false;
+  let voiceNetworkRetryPending = false;
+  let voiceNetworkRetryUsed = false;
   if (voiceButton) {
     voiceButton.dataset.voiceFeature = SpeechRecognition ? "supported" : "unsupported";
   }
@@ -1980,13 +1982,18 @@
     voiceListening = value;
     voiceButton.classList.toggle("is-listening", value);
     voiceButton.setAttribute("aria-label", value ? "结束语音输入" : "语音输入");
+    voiceButton.title = value
+      ? "结束语音输入"
+      : voiceLocalReady
+        ? "语音转文字（设备本地识别）"
+        : "语音转文字（完成后可修改）";
     form.classList.toggle("is-listening", value);
-    input.placeholder = value ? "正在听，说完会自动发送…" : inputPlaceholder;
+    input.placeholder = value ? "正在听，完成后会写入输入框…" : inputPlaceholder;
   }
 
   function cancelVoiceInput() {
-    voiceShouldSubmit = false;
     voiceHadError = true;
+    voiceNetworkRetryPending = false;
     if (recognition && voiceListening) {
       recognition.abort();
     }
@@ -1996,14 +2003,60 @@
   }
 
   function speechErrorMessage(code) {
+    const chromeRemoteHint = !voiceLocalReady
+      && /Chrome\//.test(navigator.userAgent)
+      && !/Edg\//.test(navigator.userAgent)
+      ? "。Chrome 的在线识别可能无法连接其云端服务，可换用 Edge、Safari 或系统键盘听写"
+      : "";
     const messages = {
-      "not-allowed": "需要允许麦克风权限才能语音输入",
+      "not-allowed": "需要允许麦克风权限才能语音输入，请在浏览器地址栏中检查麦克风权限",
       "service-not-allowed": "浏览器未允许使用语音识别服务",
       "audio-capture": "没有检测到可用的麦克风",
       "no-speech": "没有听清，请再说一次",
-      network: "语音识别网络暂时不可用，请稍后再试"
+      "language-not-supported": "当前设备没有可用的中文语音识别模型",
+      network: `浏览器语音服务未连接${chromeRemoteHint}`
     };
     return messages[code] || "语音输入没有成功，请再试一次";
+  }
+
+  function prepareLocalVoiceRecognition(Constructor) {
+    if (
+      !("processLocally" in recognition)
+      || typeof Constructor.available !== "function"
+    ) {
+      return;
+    }
+
+    Promise.resolve(Constructor.available({
+      langs: ["zh-CN"],
+      processLocally: true
+    }))
+      .then((availability) => {
+        voiceLocalReady = availability === "available";
+        voiceButton.dataset.voiceProcessing = voiceLocalReady ? "local" : "remote";
+        if (voiceLocalReady) {
+          recognition.processLocally = true;
+          voiceButton.title = "语音转文字（设备本地识别）";
+        }
+      })
+      .catch(() => {
+        voiceLocalReady = false;
+        voiceButton.dataset.voiceProcessing = "remote";
+      });
+  }
+
+  function startVoiceRecognition() {
+    if (!recognition || voiceListening) return;
+    if (!voiceLocalReady && navigator.onLine === false) {
+      showToast("设备当前离线，且浏览器没有可用的本地语音模型，请联网后再试");
+      return;
+    }
+
+    try {
+      recognition.start();
+    } catch {
+      showToast("语音识别无法启动，请检查麦克风权限，或改用 Edge、Safari 或系统键盘听写");
+    }
   }
 
   function initializeVoiceInput() {
@@ -2024,17 +2077,19 @@
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
+    prepareLocalVoiceRecognition(SpeechRecognition);
 
     recognition.onstart = () => {
       voiceBaseText = input.value.trim();
       voiceTranscript = "";
       voiceInterim = "";
       voiceHadError = false;
-      voiceShouldSubmit = false;
       if (voiceBaseText) input.value = `${voiceBaseText} `;
       setVoiceListening(true);
       adjustTextarea();
-      showToast("正在听，说完会自动发送");
+      showToast(voiceLocalReady
+        ? "正在使用设备本地识别，完成后可修改"
+        : "正在听，结束后只转成文字，不会自动发送");
     };
 
     recognition.onresult = (event) => {
@@ -2051,35 +2106,58 @@
       const detected = [voiceBaseText, voiceTranscript, voiceInterim].filter(Boolean).join(" ");
       input.value = detected.replace(/\s+/g, " ").trim();
       adjustTextarea();
-      if (voiceTranscript.trim()) voiceShouldSubmit = true;
     };
 
     recognition.onerror = (event) => {
-      voiceHadError = true;
-      voiceShouldSubmit = false;
-      setVoiceListening(false);
-      if (event.error !== "aborted") {
-        showToast(speechErrorMessage(event.error));
+      if (event.error === "aborted") {
+        voiceHadError = true;
+        voiceNetworkRetryPending = false;
+        return;
       }
+
+      const hasRecognizedText = Boolean(voiceTranscript.trim() || voiceInterim.trim());
+      if (event.error === "network" && !voiceNetworkRetryUsed && !hasRecognizedText) {
+        voiceHadError = true;
+        voiceNetworkRetryUsed = true;
+        voiceNetworkRetryPending = true;
+        showToast("在线识别连接不稳，正在自动重试一次");
+        return;
+      }
+
+      voiceHadError = true;
+      voiceNetworkRetryPending = false;
+      setVoiceListening(false);
+      showToast(speechErrorMessage(event.error));
     };
 
     recognition.onend = () => {
       setVoiceListening(false);
+      if (voiceNetworkRetryPending) {
+        voiceNetworkRetryPending = false;
+        window.setTimeout(() => {
+          if (!voiceListening && !busy) startVoiceRecognition();
+        }, 350);
+        return;
+      }
+
       const spoken = [voiceBaseText, voiceTranscript || voiceInterim]
         .filter(Boolean)
         .join(" ")
         .replace(/\s+/g, " ")
         .trim();
-      const shouldSend = Boolean(spoken && voiceShouldSubmit && !voiceHadError);
-      voiceShouldSubmit = false;
+      const hasRecognizedText = Boolean(voiceTranscript.trim() || voiceInterim.trim());
       voiceTranscript = "";
       voiceInterim = "";
+      voiceNetworkRetryUsed = false;
 
-      if (shouldSend) {
+      if (hasRecognizedText) {
         input.value = spoken;
         adjustTextarea();
-        showToast("语音已识别，正在发送");
-        window.setTimeout(() => ask(spoken), 180);
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(input.value.length, input.value.length);
+        showToast(voiceHadError
+          ? "连接中断，已保留识别文字；请确认后手动发送"
+          : "语音已转成文字，请确认或修改后手动发送");
       } else if (!voiceHadError) {
         input.value = spoken || voiceBaseText;
         adjustTextarea();
@@ -2096,11 +2174,9 @@
         recognition.stop();
         return;
       }
-      try {
-        recognition.start();
-      } catch {
-        showToast("语音输入暂时无法启动，请稍后再试");
-      }
+      voiceNetworkRetryUsed = false;
+      voiceNetworkRetryPending = false;
+      startVoiceRecognition();
     });
   }
 
@@ -2236,7 +2312,7 @@
 
   voiceButton?.addEventListener("click", () => {
     if (!recognition) {
-      showToast("当前浏览器暂不支持语音输入，请使用 Chrome、Edge 或键盘输入");
+      showToast("当前浏览器没有语音识别接口，可改用 Edge、Safari、Chrome，或使用手机系统键盘听写");
     }
   });
   initializeVoiceInput();
