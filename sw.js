@@ -1,4 +1,4 @@
-const CACHE_NAME = "ji-xiaozhu-shell-v11";
+const CACHE_NAME = "ji-xiaozhu-shell-v12";
 const APP_SHELL = [
   "./",
   "./index.html",

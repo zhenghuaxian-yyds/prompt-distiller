@@ -880,19 +880,6 @@ body {
   letter-spacing: 0.04em;
 }
 
-[data-fact-status="review-due"]::after {
-  content: "待复核";
-  margin-left: 7px;
-  padding: 1px 5px;
-  color: #7b3c00;
-  border-radius: 999px;
-  background: #ffd899;
-  font-family: var(--sans);
-  font-size: 10px;
-  font-weight: 700;
-  vertical-align: middle;
-}
-
 .answer-source {
   flex-wrap: wrap;
 }
