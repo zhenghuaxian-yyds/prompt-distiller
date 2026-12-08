@@ -610,6 +610,19 @@
       followups: ["宿舍可以自选吗？", "住宿费多少钱？", "学校有几个食堂？"]
     },
     {
+      id: "nearby-food",
+      test: /(?:附近|周边|学校旁边).*(?:好吃|美食|吃|餐厅)|有什么好吃|哪里好吃|好吃.*推荐|觅食|宵夜/,
+      title: "学校周边美食",
+      body: `<p>如果不想走远，可以先看校内食堂；想换口味，周边主要集中在三灶镇区和安基东路生活圈，金湾华发商都等商圈的餐饮选择会更多一些。</p><p>具体店铺、评分和营业时间变化很快，我不把店名当成固定答案。出发前用地图或点评软件确认最稳妥。</p>`,
+      source: "校园周边生活建议与地图检索 · 非官方",
+      sourceKind: "experience",
+      links: [
+        ["地图搜索：三灶镇美食", "https://uri.amap.com/search?keyword=%E4%B8%89%E7%81%B6%E9%95%87%E7%BE%8E%E9%A3%9F"],
+        ["地图搜索：金湾华发商都", "https://uri.amap.com/search?keyword=%E9%87%91%E6%B9%BE%E5%8D%8E%E5%8F%91%E5%95%86%E9%83%BD"]
+      ],
+      followups: ["学校有几个食堂？", "校园生活怎么样？", "学校在哪？"]
+    },
+    {
       id: "dining",
       test: /食堂|饭堂|饭厅|餐厅|吃饭.*哪里/,
       title: "学校食堂",
@@ -1911,7 +1924,8 @@
     if (!rule) return null;
     return answer(rule.id, rule.title, humanizeLocalBody(rule.body, rule.source), rule.source, {
       links: rule.links,
-      followups: rule.followups
+      followups: rule.followups,
+      sourceKind: rule.sourceKind
     });
   }
 
@@ -1920,7 +1934,8 @@
     if (!rule) return null;
     return answer(rule.id, rule.title, humanizeLocalBody(rule.body, rule.source), rule.source, {
       links: rule.links,
-      followups: rule.followups
+      followups: rule.followups,
+      sourceKind: rule.sourceKind
     });
   }
 
