@@ -136,8 +136,95 @@
     transfer: "https://zsb.zcst.edu.cn/2021/0617/c4655a161740/page.htm",
     freshman: "https://zsb.zcst.edu.cn/2026/0713/c4470a193167/page.htm",
     campus: "https://www.zcst.edu.cn/xyfg_4603/list.htm",
-    international: "https://iec.zcst.edu.cn/"
+    international: "https://iec.zcst.edu.cn/",
+    news: "https://www.zcst.edu.cn/89/list.htm",
+    teachers: "https://www.zcst.edu.cn/msfc_4613/list.htm",
+    logo: "https://www.zcst.edu.cn/xxbs/list.htm",
+    map: "https://map.zcst.edu.cn/#/home",
+    jwc: "https://jwc.zcst.edu.cn/",
+    aid: "https://www.xszz.edu.cn/",
+    search: "https://www.zcst.edu.cn/_web/_search/api/search/new.rst?locale=zh_CN&request_locale=zh_CN&_p=YXM9NCZ0PTEwNTUmZD0zNTEwJnA9MSZtPVNOJg__&keyword="
   };
+
+  const OFFICIAL_REFERENCE_RULES = [
+    {
+      test: /健身|体育|操场|球场|体育馆|跑步|运动场|风雨足球场/,
+      links: () => [
+        ["校园风光", official.campus],
+        ["官网检索体育设施", getOfficialSearchUrl("体育设施")]
+      ]
+    },
+    {
+      test: /校车|公交|地铁|交通|打车|怎么去|到校|高铁|机场|导航/,
+      links: (question) => [
+        ["2026 新生入学须知", official.freshman],
+        ["珠科地图", official.map],
+        [`官网检索“${getOfficialSearchTerm(question)}”`, getOfficialSearchUrl(getOfficialSearchTerm(question))]
+      ]
+    },
+    {
+      test: /创业|社团|学生组织|学生会|校园活动|课外活动/,
+      links: () => [
+        ["校园新闻", official.news],
+        ["官网检索学生社团", getOfficialSearchUrl("学生社团")]
+      ]
+    },
+    {
+      test: /挂科|补考|重修|成绩|学籍|毕业|学位|论文|课程|考试|学分/,
+      links: () => [
+        ["教务处通知", official.jwc],
+        ["官网检索教务通知", getOfficialSearchUrl("教务通知")]
+      ]
+    },
+    {
+      test: /奖学金|助学金|助学贷款|资助|困难认定/,
+      links: () => [
+        ["学校奖助政策", official.scholarship],
+        ["国家学生资助管理中心", official.aid]
+      ]
+    },
+    {
+      test: /专业|招生|录取|分数|志愿|计划|专升本|调剂/,
+      links: () => [
+        ["招生常见问答", official.faq],
+        ["往年分数", official.scores],
+        ["招生计划", official.plan]
+      ]
+    },
+    {
+      test: /宿舍|住宿|门禁|新生|入学|报到|军训/,
+      links: () => [
+        ["2026 新生入学须知", official.freshman],
+        ["官网检索新生通知", getOfficialSearchUrl("新生入学")]
+      ]
+    },
+    {
+      test: /国际|留学|港澳|交换|海外|中外合作/,
+      links: () => [["国际交流与合作处", official.international]]
+    },
+    {
+      test: /学校|珠科|珠海科技学院|校园|吉林大学珠海学院/,
+      links: (question) => [
+        ["学校简介", official.intro],
+        [`官网检索“${getOfficialSearchTerm(question)}”`, getOfficialSearchUrl(getOfficialSearchTerm(question))]
+      ]
+    }
+  ];
+
+  function getOfficialSearchUrl(query) {
+    return official.search + encodeURIComponent(query);
+  }
+
+  function getOfficialSearchTerm(question) {
+    const cleaned = String(question || "")
+      .replace(/珠海科技学院|珠科|学校|校园|请问|我想知道|能不能|可以|帮我|查一下|告诉我/g, "")
+      .replace(/有没有|是不是|是否/g, "")
+      .replace(/^有/, "")
+      .replace(/[?？!！。；;，,、\s]/g, "")
+      .replace(/吗|呢|呀|啊/g, "")
+      .trim();
+    return (cleaned || "校园信息").slice(0, 24);
+  }
 
   const randomQuestions = [
     "你好呀",
@@ -264,7 +351,7 @@
       title: "校区位置",
       body: `<p>学校公开的日常办学地址为珠海市金湾区三灶镇安基东路 8 号的珠海金湾校区。招生与新生资料也统一使用这一地址。</p><p>如涉及继续教育、国际项目或特定合作办学地点，则需要看对应项目通知。</p>`,
       source: "珠海科技学院官网与招生网公开地址",
-      links: [["学校官网", official.home], ["2026 新生入学须知", official.freshman]],
+      links: [["学校地址与新生资料", official.freshman], ["珠科地图", official.map]],
       followups: ["学校地址是什么？", "附近有地铁吗？", "怎么去学校？"]
     },
     {
@@ -282,7 +369,7 @@
       title: "走读与外宿",
       body: `<p>走读或外宿通常需要按学校学生管理和公寓管理规定申请，是否有年级、家庭或安全方面的条件，需要咨询辅导员和学院。</p><p>新生报到期间建议先按学校住宿安排办理，确认政策后再决定是否申请。</p>`,
       source: "校园住宿管理咨询说明",
-      links: [["学校官网", official.home]],
+      links: [["2026 新生入学须知", official.freshman]],
       followups: ["宿舍几人间？", "宿舍可以自选吗？", "宿舍门禁几点？"]
     },
     {
@@ -309,7 +396,7 @@
       title: "校门与出入管理",
       body: `<p>学校并非中学式的全封闭管理，但校门和宿舍通常有门禁、身份核验与请假管理制度。具体开放时段和访客规则以保卫处、辅导员及当期通知为准。</p>`,
       source: "珠海科技学院校园出入管理说明",
-      links: [["学校官网", official.home]],
+      links: [["2026 新生入学须知", official.freshman], ["珠科地图", official.map]],
       followups: ["宿舍门禁几点？", "学校可以走读吗？", "怎么联系学校？"]
     },
     {
@@ -318,7 +405,7 @@
       title: "校园外卖",
       body: `<p>校园内通常可以点外卖，但配送可能只能送到校门或指定外卖点，具体是否允许送入宿舍区以学校、保卫和公寓通知为准。</p><p>建议填写清楚楼栋或指定取餐点，并及时取餐。</p>`,
       source: "校园外卖配送说明 · 具体以现场规则为准",
-      links: [["学校官网", official.home]],
+      links: [["2026 新生入学须知", official.freshman], ["校园风光", official.campus]],
       followups: ["学校有几个食堂？", "宿舍门禁几点？", "校园生活怎么样？"]
     },
     {
@@ -723,7 +810,7 @@
       `,
       links: [
         ["学校简介", official.intro],
-        ["学校官网", official.home]
+        ["专业介绍", official.majors]
       ],
       source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
       followups: ["学校有哪些王牌专业？", "珠科的升学就业怎么样？", "校园生活方便吗？"]
@@ -883,7 +970,7 @@
       `,
       links: [
         ["2026 招生计划", official.plan],
-        ["招生网", official.admissions]
+        ["招生常见问答", official.faq]
       ],
       source: "珠海科技学院招生网《常见问答》，2026 年招生信息",
       followups: ["广东招多少人？", "往年录取分数在哪里看？", "服从调剂会退档吗？"]
@@ -1076,8 +1163,8 @@
         <p>招生高峰期电话可能比较忙，也可以先查看招生网常见问答或在线咨询入口。</p>
       `,
       links: [
-        ["学校官网", official.home],
-        ["招生网", official.admissions]
+        ["招生常见问答", official.faq],
+        ["学校简介", official.intro]
       ],
       source: "珠海科技学院官网与招生网公开联系方式",
       followups: ["招生办几点上班？", "录取结果在哪里查？", "新生入学须知在哪里？"]
@@ -1248,7 +1335,10 @@
     });
 
     if (best && bestScore >= 4.5) {
-      return best;
+      return answer(best.id, best.title, humanizeLocalBody(best.body, best.source), best.source, {
+        links: best.links,
+        followups: best.followups
+      });
     }
 
     return {
@@ -1265,9 +1355,9 @@
         <p>你也可以把问题说得更具体，例如加上“专业名称、年级、校区或办理事项”，我会再尝试匹配已有资料。</p>
       `,
       links: [
-        ["招生网", official.admissions],
-        ["教务处", "https://jwc.zcst.edu.cn/"],
-        ["学校官网", official.home]
+        ["招生常见问答", official.faq],
+        ["教务处", official.jwc],
+        ["学校简介", official.intro]
       ],
       source: "吉小珠问答范围说明",
       followups: ["学校有哪些王牌专业？", "招生办电话是多少？", "新生要准备什么？"]
@@ -1592,7 +1682,7 @@
   function getQuickFactAnswer(text) {
     const rule = QUICK_FACT_RULES.find((item) => matchesLocalRule(text, item));
     if (!rule) return null;
-    return answer(rule.id, rule.title, rule.body, rule.source, {
+    return answer(rule.id, rule.title, humanizeLocalBody(rule.body, rule.source), rule.source, {
       links: rule.links,
       followups: rule.followups
     });
@@ -1601,10 +1691,45 @@
   function getTopicFallbackAnswer(text) {
     const rule = TOPIC_FALLBACK_RULES.find((item) => matchesLocalRule(text, item));
     if (!rule) return null;
-    return answer(rule.id, rule.title, rule.body, rule.source, {
+    return answer(rule.id, rule.title, humanizeLocalBody(rule.body, rule.source), rule.source, {
       links: rule.links,
       followups: rule.followups
     });
+  }
+
+  function getLocalVoiceLead(source) {
+    if (/国家学生资助|国家学生资助政策/.test(source)) {
+      return "我按现行公开资助政策核对了一下。";
+    }
+    if (/招生网|招生政策/.test(source)) {
+      return "我按招生网的公开说明帮你梳理了一下。";
+    }
+    if (/新生入学|公寓|报到/.test(source)) {
+      return "我看了学校的新生入学资料，先把能确认的说清楚。";
+    }
+    if (/教务|学籍/.test(source)) {
+      return "这类事项要以教务通知为准；我先说能确认的规则。";
+    }
+    if (/学校官网|学校简介|学校标识/.test(source)) {
+      return "我查了学校官网，先把能确认的信息告诉你。";
+    }
+    if (/校园|军训|新闻|设施/.test(source)) {
+      return "我按校园公开信息整理了一下。";
+    }
+    return "我先把能确认的部分说清楚。";
+  }
+
+  function humanizeLocalBody(body, source) {
+    const cleaned = String(body || "")
+      .replace(/<p>学校官网公开信息提到：/g, "<p>")
+      .replace(/<p>学校官网公开数据包括：/g, "<p>公开数据包括：")
+      .replace(/<p>学校官网公开表述为：/g, "<p>学校官网给出的说法是：")
+      .replace(/<p>学校公开的日常办学地址为/g, "<p>日常办学地址是")
+      .replace(/<p>根据学校/g, "<p>学校")
+      .replace(/<p>根据珠科/g, "<p>珠科")
+      .replace(/<p>需要区分三个概念：/g, "<p>这里要分清三件事：")
+      .replace(/可以确认的是：/g, "其中能确认的是：");
+    return `<p class="answer-lead"><strong>${getLocalVoiceLead(source)}</strong></p>${cleaned}`;
   }
 
   function formatAIAnswer(value) {
@@ -1615,9 +1740,32 @@
       .join("");
   }
 
+  function getOfficialReferences(question) {
+    const text = normalize(question);
+    let links = [];
+    const matchedRule = OFFICIAL_REFERENCE_RULES.find((rule) => rule.test.test(text));
+
+    if (matchedRule) {
+      links = matchedRule.links(question);
+    } else if (/(学校|珠科|珠海科技学院|校园|招生|宿舍|食堂|专业|老师|教务|奖助)/.test(text)) {
+      links = [
+        ["学校简介", official.intro],
+        [`官网检索“${getOfficialSearchTerm(question)}”`, getOfficialSearchUrl(getOfficialSearchTerm(question))]
+      ];
+    }
+
+    const seen = new Set();
+    return links.filter(([, url]) => {
+      if (!url || seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    }).slice(0, 3);
+  }
+
   async function getDeepSeekAnswer(question) {
     if (!aiEnabled) return null;
 
+    const references = getOfficialReferences(question);
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 25000);
     try {
@@ -1634,9 +1782,11 @@
         "deepseek",
         "DeepSeek 补充回答",
         formatAIAnswer(result.answer),
-        "DeepSeek 实时生成 · 重要政策请核对学校官方信息",
+        references.length
+          ? `DeepSeek 实时生成 · 可核对：${references.map(([label]) => label).join("、")} · 重要政策请核对学校官方信息`
+          : "DeepSeek 实时生成 · 重要政策请核对学校官方信息",
         {
-          links: [["学校官网", official.home], ["招生网", official.admissions]],
+          links: references,
           followups: ["换个说法再问一次", "学校地址是什么？", "你能做什么？"]
         }
       );
@@ -1750,7 +1900,7 @@
     article.className = "message message--assistant";
     article.dataset.intent = entry.id;
     const links = (entry.links || [])
-      .map(([label, url]) => `<a href="${url}" target="_blank" rel="noreferrer">${label}<span aria-hidden="true">↗</span></a>`)
+      .map(([label, url]) => `<a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(label)}<span aria-hidden="true">↗</span></a>`)
       .join("");
     const followups = (entry.followups || [])
       .map((label) => `<button class="followup-button" type="button" data-question="${escapeHtml(label)}">${escapeHtml(label)}</button>`)
