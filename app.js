@@ -26,6 +26,8 @@
   const aiProxyUrl = String(aiConfig.endpoint || "").trim();
   const aiEnabled = aiConfig.enabled === true && /^https:\/\//.test(aiProxyUrl);
   const WEATHER_CACHE = new Map();
+  const MAX_CONTEXT_TURNS = 4;
+  const MAX_CONTEXT_PAYLOAD_LENGTH = 560;
   let lastWeatherCity = "珠海";
   let recognition = null;
   let voiceListening = false;
@@ -1764,7 +1766,63 @@
     }).slice(0, 3);
   }
 
-  async function getDeepSeekAnswer(question) {
+  function getConversationContext(limit = MAX_CONTEXT_TURNS) {
+    const turns = [];
+    let pendingQuestion = "";
+
+    messages.querySelectorAll(".message:not([data-welcome])").forEach((article) => {
+      const bubble = article.querySelector(".message-bubble");
+      if (!bubble) return;
+
+      if (article.classList.contains("message--user")) {
+        pendingQuestion = bubble.innerText.replace(/\s+/g, " ").trim();
+        return;
+      }
+
+      if (
+        !pendingQuestion
+        || !article.classList.contains("message--assistant")
+        || !article.dataset.intent
+        || article.classList.contains("typing")
+      ) {
+        return;
+      }
+
+      const answerBubble = bubble.cloneNode(true);
+      answerBubble.querySelectorAll(".answer-links, .answer-source").forEach((element) => element.remove());
+      turns.push({
+        question: pendingQuestion,
+        answer: answerBubble.innerText.replace(/\s+/g, " ").trim()
+      });
+      pendingQuestion = "";
+    });
+
+    return turns.slice(-limit);
+  }
+
+  function truncateContextText(value, maxLength) {
+    const text = String(value || "").replace(/\s+/g, " ").trim();
+    return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
+  }
+
+  function buildContextualQuestion(question, context) {
+    if (!Array.isArray(context) || !context.length) return question;
+
+    const lines = ["近期对话（仅用于理解当前追问中的指代，不要逐字复述）："];
+    context.slice(-MAX_CONTEXT_TURNS).forEach((turn) => {
+      lines.push(`用户：${truncateContextText(turn.question, 90)}`);
+      lines.push(`吉小珠：${truncateContextText(turn.answer, 130)}`);
+    });
+
+    while (lines.length > 1) {
+      const payload = `${lines.join("\n")}\n\n当前问题：${question}`;
+      if (payload.length <= MAX_CONTEXT_PAYLOAD_LENGTH) return payload;
+      lines.splice(1, 2);
+    }
+    return question;
+  }
+
+  async function getDeepSeekAnswer(question, context = []) {
     if (!aiEnabled) return null;
 
     const references = getOfficialReferences(question);
@@ -1774,7 +1832,9 @@
       const response = await fetch(aiProxyUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({
+          question: buildContextualQuestion(question, context)
+        }),
         signal: controller.signal
       });
       if (!response.ok) return null;
@@ -1799,7 +1859,7 @@
     }
   }
 
-  async function findAnswer(question) {
+  async function findAnswer(question, context = []) {
     const text = normalize(question);
     const quickFact = getQuickFactAnswer(text);
     if (quickFact) return quickFact;
@@ -1829,7 +1889,7 @@
 
     const staticAnswer = findStaticAnswer(question);
     if (staticAnswer.id !== "fallback") return staticAnswer;
-    const deepSeekAnswer = await getDeepSeekAnswer(question);
+    const deepSeekAnswer = await getDeepSeekAnswer(question, context);
     if (deepSeekAnswer) return deepSeekAnswer;
     return staticAnswer;
   }
@@ -1949,9 +2009,12 @@
 
   function setIntroVisible(visible) {
     const welcome = messages.querySelector("[data-welcome]");
+    const dailyPrompts = messages.querySelector(".daily-prompts");
     const suggestions = messages.querySelector(".suggestion-block");
     if (welcome) welcome.hidden = !visible;
+    if (dailyPrompts) dailyPrompts.classList.toggle("is-compact", !visible);
     if (suggestions) suggestions.hidden = !visible;
+    messages.dataset.hasConversation = visible ? "false" : "true";
   }
 
   async function restoreHistory() {
@@ -1960,10 +2023,11 @@
       if (!Array.isArray(history) || !history.length) return;
 
       setIntroVisible(false);
-      for (const item of history.slice(-2)) {
+      for (const item of history.slice(-4)) {
         if (!item || typeof item.question !== "string") continue;
+        const context = getConversationContext();
         createUserMessage(item.question);
-        createAssistantMessage(await findAnswer(item.question));
+        createAssistantMessage(await findAnswer(item.question, context));
       }
       scrollToLatest("auto");
     } catch {
@@ -2184,6 +2248,8 @@
     const trimmed = question.trim();
     if (!trimmed || busy) return;
 
+    const context = getConversationContext();
+    setIntroVisible(false);
     setBusy(true);
     createUserMessage(trimmed);
     input.value = "";
@@ -2191,7 +2257,7 @@
     scrollToLatest();
 
     const typing = createTypingMessage();
-    const answer = await findAnswer(trimmed);
+    const answer = await findAnswer(trimmed, context);
     const delay = reduceMotion ? 60 : Math.min(1000, 520 + trimmed.length * 8);
 
     await new Promise((resolve) => window.setTimeout(resolve, delay));

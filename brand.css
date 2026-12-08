@@ -674,3 +674,80 @@ body {
     display: none;
   }
 }
+
+/* Readability floor and conversation-first mobile layout */
+[hidden] {
+  display: none !important;
+}
+
+.daily-prompts.is-compact {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0 0 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.daily-prompts.is-compact::-webkit-scrollbar {
+  display: none;
+}
+
+.daily-prompts.is-compact > span {
+  display: none;
+}
+
+.daily-prompts.is-compact button {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+}
+
+.message-bubble,
+.message--user .message-bubble {
+  font-size: 14px;
+  line-height: 1.78;
+}
+
+.chat-identity p,
+.message-meta strong,
+.message-meta span,
+.welcome-highlights,
+.answer-source,
+.answer-links a,
+.followup-button,
+.message-tool,
+.composer-meta,
+.composer-meta button,
+.ai-note,
+.toast {
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.daily-prompts > span,
+.suggestion-heading span,
+.suggestion-icon,
+.brand-lockup small,
+.eyebrow,
+.orbit-caption,
+.orbit-caption strong small,
+.scene-label small,
+.official-signature span {
+  font-size: 11px;
+}
+
+.daily-prompts button,
+.suggestion-card small,
+.dialog-grid strong,
+.dialog-grid span {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.suggestion-heading p {
+  font-size: 13px;
+}
+
+.suggestion-card strong {
+  font-size: 14px;
+}

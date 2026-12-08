@@ -1,4 +1,4 @@
-const CACHE_NAME = "ji-xiaozhu-shell-v9";
+const CACHE_NAME = "ji-xiaozhu-shell-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -8,6 +8,9 @@ const APP_SHELL = [
   "./app.js",
   "./assistant.webmanifest",
   "./assistant-icon.png",
+  "./favicon-32.png",
+  "./apple-touch-icon.png",
+  "./og-image.png",
   "./zcst-crest-white.png",
   "./zcst-logo-white.png"
 ];
