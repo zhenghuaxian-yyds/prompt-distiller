@@ -140,8 +140,8 @@
     news: "https://www.zcst.edu.cn/89/list.htm",
     teachers: "https://www.zcst.edu.cn/msfc_4613/list.htm",
     logo: "https://www.zcst.edu.cn/xxbs/list.htm",
-    map: "https://map.zcst.edu.cn/#/home",
-    jwc: "https://jwc.zcst.edu.cn/",
+    map: "https://uri.amap.com/search?keyword=%E7%8F%A0%E6%B5%B7%E7%A7%91%E6%8A%80%E5%AD%A6%E9%99%A2",
+    jwc: "https://www.zcst.edu.cn/_web/_search/api/search/new.rst?locale=zh_CN&request_locale=zh_CN&_p=YXM9NCZ0PTEwNTUmZD0zNTEwJnA9MSZtPVNOJg__&keyword=%E6%95%99%E5%8A%A1%E9%80%9A%E7%9F%A5",
     aid: "https://www.xszz.edu.cn/",
     search: "https://www.zcst.edu.cn/_web/_search/api/search/new.rst?locale=zh_CN&request_locale=zh_CN&_p=YXM9NCZ0PTEwNTUmZD0zNTEwJnA9MSZtPVNOJg__&keyword="
   };
@@ -532,7 +532,7 @@
       title: "补考未通过怎么办",
       body: `<p>补考仍未通过，通常需要参加该课程的<strong>重修</strong>。重修合格后才能取得课程学分。</p><p>重修一般需按教务处或学院通知在教务系统报名，并按要求跟班学习、参加考核；具体学期和流程以当期通知为准。</p>`,
       source: "一般课程考核与重修流程 · 以珠海科技学院教务处通知为准",
-      links: [["珠海科技学院教务处", "https://jwc.zcst.edu.cn/"]],
+      links: [["官网检索教务通知", official.jwc]],
       followups: ["重修怎么报名？", "挂科影响毕业吗？", "怎么查看成绩？"]
     },
     {
@@ -541,7 +541,7 @@
       title: "重修报名",
       body: `<p>重修通常由教务处在每学期发布报名通知，学生按通知进入教务系统报名。部分课程可能跟班重修或单独开班，是否需要缴费以及考试安排要以当期通知为准。</p>`,
       source: "珠海科技学院教务处重修报名通知",
-      links: [["珠海科技学院教务处", "https://jwc.zcst.edu.cn/"]],
+      links: [["官网检索教务通知", official.jwc]],
       followups: ["补考没过怎么办？", "挂科影响毕业吗？", "重修成绩怎么计算？"]
     },
     {
@@ -550,7 +550,7 @@
       title: "挂科、补考与毕业",
       body: `<p>挂科本身不等于不能毕业，但<strong>必须通过补考或重修</strong>，并修满培养方案规定的全部学分，才能正常毕业。</p><ul><li>如果补考、重修一直未通过，会因学分不足影响毕业。</li><li>学士学位通常还要求满足学校规定的平均绩点、论文及其他条件。</li><li>补考、重修时间和次数以教务处及学院当学期通知为准。</li></ul>`,
       source: "一般学籍与培养规则说明 · 具体以珠海科技学院教务处规定为准",
-      links: [["珠海科技学院教务处", "https://jwc.zcst.edu.cn/"]],
+      links: [["官网检索教务通知", official.jwc]],
       followups: ["补考没过怎么办？", "重修怎么报名？", "毕业需要修满多少学分？"]
     },
     {
@@ -649,7 +649,7 @@
       title: "辅修与辅修学位",
       body: `<p>学校公开信息显示，开设辅修专业 4 个：商务英语、日语、应用统计学、会计；开设辅修学士学位专业 2 个：商务英语、金融学。</p><p>报名条件与开班安排以教务处当年通知为准。</p>`,
       source: "珠海科技学院招生网 2026 年常见问答",
-      links: [["招生常见问答", official.faq], ["教务处", "https://jwc.zcst.edu.cn/"]],
+      links: [["招生常见问答", official.faq], ["官网检索教务通知", official.jwc]],
       followups: ["可以修双学位吗？", "转专业难吗？", "特色班有哪些？"]
     },
     {
@@ -676,7 +676,7 @@
       title: "保研与考研",
       body: `<p>学校公开资料没有显示其具有普遍意义上的推荐免试研究生资格。学生升学以参加全国硕士研究生统一考试、境外申请及学校合作项目为主。</p><p>如果关注某个学院的专项升学项目，应以学院和教务处当年通知为准。</p>`,
       source: "珠海科技学院升学公开资料",
-      links: [["招生常见问答", official.faq], ["教务处", "https://jwc.zcst.edu.cn/"]],
+      links: [["招生常见问答", official.faq], ["官网检索教务通知", official.jwc]],
       followups: ["学校考研情况怎么样？", "有哪些国际合作项目？", "学校有硕士点吗？"]
     },
     {
@@ -733,7 +733,7 @@
       title: "教务与学籍事项",
       body: `<p>这类问题属于教务或学籍事项。可以确认的是：课程未通过通常需要补考或重修，毕业需要修满培养方案学分，学位还涉及绩点、论文等条件。</p><p>具体绩点算法、考试安排和学位要求会随制度与年级变化，建议查看教务处通知或学生手册，不要只依赖学长学姐经验。</p>`,
       source: "珠海科技学院教务处公开入口",
-      links: [["教务处", "https://jwc.zcst.edu.cn/"]],
+      links: [["官网检索教务通知", official.jwc]],
       followups: ["挂科影响毕业吗？", "重修怎么报名？", "补考没过怎么办？"]
     },
     {
