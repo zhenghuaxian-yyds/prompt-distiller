@@ -13,7 +13,93 @@
   const randomQuestionButton = document.querySelector("#randomQuestionButton");
   const toast = document.querySelector("#toast");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const STORAGE_KEY = "zcst-campus-assistant-v1";
+  const STORAGE_KEY = "ji-xiaozhu-campus-assistant-v2";
+  const LEGACY_STORAGE_KEY = "zcst-campus-assistant-v1";
+  const WEATHER_CACHE = new Map();
+  let lastWeatherCity = "珠海";
+
+  const CITY_COORDS = {
+    "珠海": [22.2707, 113.5767],
+    "北京": [39.9042, 116.4074],
+    "上海": [31.2304, 121.4737],
+    "广州": [23.1291, 113.2644],
+    "深圳": [22.5431, 114.0579],
+    "香港": [22.3193, 114.1694],
+    "澳门": [22.1987, 113.5439],
+    "佛山": [23.0215, 113.1214],
+    "东莞": [23.0207, 113.7518],
+    "中山": [22.5176, 113.3926],
+    "江门": [22.5787, 113.0819],
+    "惠州": [23.1115, 114.4152],
+    "汕头": [23.3535, 116.6822],
+    "湛江": [21.2707, 110.3594],
+    "杭州": [30.2741, 120.1551],
+    "宁波": [29.8683, 121.5440],
+    "南京": [32.0603, 118.7969],
+    "苏州": [31.2989, 120.5853],
+    "无锡": [31.4912, 120.3119],
+    "武汉": [30.5928, 114.3055],
+    "成都": [30.5728, 104.0668],
+    "重庆": [29.5630, 106.5516],
+    "西安": [34.3416, 108.9398],
+    "天津": [39.3434, 117.3616],
+    "青岛": [36.0671, 120.3826],
+    "济南": [36.6512, 117.1201],
+    "厦门": [24.4798, 118.0894],
+    "福州": [26.0745, 119.2965],
+    "长沙": [28.2282, 112.9388],
+    "郑州": [34.7466, 113.6254],
+    "合肥": [31.8206, 117.2272],
+    "南昌": [28.6829, 115.8582],
+    "南宁": [22.8170, 108.3665],
+    "海口": [20.0440, 110.1983],
+    "三亚": [18.2528, 109.5119],
+    "昆明": [25.0389, 102.7183],
+    "贵阳": [26.6470, 106.6302],
+    "沈阳": [41.8057, 123.4315],
+    "大连": [38.9140, 121.6147],
+    "长春": [43.8171, 125.3235],
+    "哈尔滨": [45.8038, 126.5349],
+    "石家庄": [38.0428, 114.5149],
+    "太原": [37.8706, 112.5489],
+    "呼和浩特": [40.8426, 111.7492],
+    "乌鲁木齐": [43.8256, 87.6168],
+    "拉萨": [29.6520, 91.1721],
+    "西宁": [36.6171, 101.7782],
+    "银川": [38.4872, 106.2309],
+    "兰州": [36.0611, 103.8343]
+  };
+
+  const WEATHER_CODES = {
+    0: "晴朗",
+    1: "大部晴朗",
+    2: "局部多云",
+    3: "阴天",
+    45: "有雾",
+    48: "雾凇",
+    51: "轻微毛毛雨",
+    53: "毛毛雨",
+    55: "较强毛毛雨",
+    56: "轻微冻雨",
+    57: "冻雨",
+    61: "小雨",
+    63: "中雨",
+    65: "大雨",
+    66: "轻微冻雨",
+    67: "强冻雨",
+    71: "小雪",
+    73: "中雪",
+    75: "大雪",
+    77: "米雪",
+    80: "小阵雨",
+    81: "阵雨",
+    82: "强阵雨",
+    85: "小阵雪",
+    86: "强阵雪",
+    95: "雷暴",
+    96: "雷暴伴小冰雹",
+    99: "雷暴伴冰雹"
+  };
 
   const official = {
     home: "https://www.zcst.edu.cn/",
@@ -31,6 +117,10 @@
   };
 
   const randomQuestions = [
+    "你好呀",
+    "今天珠海天气怎么样？",
+    "现在几点？",
+    "你能做什么？",
     "珠科是一所怎样的学校？",
     "学校有哪些国家级一流专业？",
     "转专业真的零门槛吗？",
@@ -563,7 +653,7 @@
       .replace(/[\s\u3000，。！？、,.!?;；:："'“”‘’（）()【】[\]<>《》]/g, "");
   }
 
-  function findAnswer(question) {
+  function findStaticAnswer(question) {
     const text = normalize(question);
     let best = null;
     let bestScore = 0;
@@ -593,21 +683,355 @@
       id: "fallback",
       title: "换个问法也可以",
       body: `
-        <p>这个问题我暂时没有足够的可靠资料直接回答，所以先不猜。你可以试着问得更具体一些，例如：</p>
+        <p>这个问题超出了我目前能可靠回答的范围，我不想编一个看起来像答案的答案。</p>
+        <p>不过下面这些我可以直接帮你：</p>
         <ul>
-          <li>“计算机科学与技术专业有什么特色？”</li>
-          <li>“广东省的录取分数可以在哪里查？”</li>
-          <li>“新生报到需要关注哪些官方信息？”</li>
+          <li>日常问候、日期时间、天气与简单计算</li>
+          <li>珠科的学校概况、专业、招生、转专业与校园生活</li>
+          <li>根据已整理的公开资料查找官方信息入口</li>
         </ul>
-        <p>如果是录取、缴费或学籍等个人事项，直接联系招生办或查看你的录取通知书最稳妥。</p>
+        <p>如果你问的是录取、缴费或学籍等个人事项，直接联系招生办或查看你的录取通知书最稳妥。</p>
       `,
       links: [
         ["招生网", official.admissions],
         ["学校官网", official.home]
       ],
-      source: "珠小科问答范围说明",
+      source: "吉小珠问答范围说明",
       followups: ["学校有哪些王牌专业？", "招生办电话是多少？", "新生要准备什么？"]
     };
+  }
+
+  function answer(id, title, body, source, options = {}) {
+    return {
+      id,
+      title,
+      body,
+      source,
+      links: options.links || [],
+      followups: options.followups || []
+    };
+  }
+
+  function detectCity(text) {
+    return Object.keys(CITY_COORDS)
+      .sort((a, b) => b.length - a.length)
+      .find((city) => text.includes(city)) || null;
+  }
+
+  function getForecastOffset(text) {
+    if (text.includes("后天")) return 2;
+    if (text.includes("明天")) return 1;
+    return 0;
+  }
+
+  function getDressingAdvice(temperature) {
+    if (temperature >= 30) return "天气偏热，短袖、透气和防晒都要安排上。";
+    if (temperature >= 24) return "适合轻薄衣物，室内空调环境可以带一件薄外套。";
+    if (temperature >= 18) return "早晚可能偏凉，建议薄外套或长袖。";
+    if (temperature >= 12) return "建议穿外套，怕冷的话再加一层。";
+    return "天气偏冷，注意保暖，外套和长裤更稳妥。";
+  }
+
+  function getDateTimeAnswer(text) {
+    const now = new Date();
+    const asksTime = /几点|现在时间|当前时间|什么时候了/.test(text);
+    const asksDate = /几号|几月几|日期|星期几|礼拜几|周几|今天是/.test(text);
+    if (!asksTime && !asksDate) return null;
+
+    const dateText = new Intl.DateTimeFormat("zh-CN", {
+      timeZone: "Asia/Shanghai",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      weekday: "long"
+    }).format(now);
+    const timeText = new Intl.DateTimeFormat("zh-CN", {
+      timeZone: "Asia/Shanghai",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    }).format(now);
+
+    return answer(
+      "date-time",
+      "日期与时间",
+      `<p>现在是 <strong>${timeText}</strong>，${dateText}。</p><p>时间按中国标准时间（Asia/Shanghai）显示。</p>`,
+      "设备时间 · 中国标准时间",
+      { followups: ["今天天气怎么样？", "你能做什么？", "珠科在哪里？"] }
+    );
+  }
+
+  function getMathAnswer(question) {
+    const expression = String(question)
+      .replace(/[？?。]/g, "")
+      .replace(/请|帮我|计算|算一下|等于多少|等于几|结果/g, "")
+      .trim();
+
+    if (
+      !expression ||
+      expression.length > 60 ||
+      !/[+\-*/%]/.test(expression) ||
+      !/^[\d\s.+\-*/()%]+$/.test(expression)
+    ) {
+      return null;
+    }
+
+    try {
+      const value = Function(`"use strict"; return (${expression});`)();
+      if (typeof value !== "number" || !Number.isFinite(value)) return null;
+      const formatted = Number.isInteger(value)
+        ? String(value)
+        : value.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+      return answer(
+        "math",
+        "简单计算",
+        `<p><strong>${escapeHtml(expression)} = ${escapeHtml(formatted)}</strong></p><p>这是本地计算的简单四则运算结果。</p>`,
+        "吉小珠 · 本地计算",
+        { followups: ["现在几点？", "你能做什么？", "今天天气怎么样？"] }
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  function getBasicAnswer(question, text) {
+    const identityPattern = /你是谁|你叫什么|介绍(一下)?你自己|你的名字/;
+    const abilityPattern = /你能做什么|你会什么|有什么功能|怎么用你|可以问你什么/;
+    const thankPattern = /谢谢|感谢|辛苦|太好了|帮大忙/;
+    const goodbyePattern = /再见|拜拜|下次见|晚安/;
+    const moodPattern = /心情不好|不开心|难过|焦虑|好累|有点累|压力大|无聊/;
+    const affectionPattern = /喜欢你|爱你|你好可爱|你真棒/;
+    const eatingPattern = /吃了吗|吃饭了吗/;
+    const doingPattern = /你在干嘛|你在做什么|在吗/;
+    const greetingPattern = /^(你好吗|你好|您好|嗨|哈喽|hello|hi|hey|早上好|上午好|中午好|下午好|晚上好|有人吗)(呀|啊|哈|呢|哦|喔|喵)?$/;
+
+    if (identityPattern.test(text)) {
+      return answer(
+        "identity",
+        "认识吉小珠",
+        `<p>我是 <strong>吉小珠</strong>，一个属于珠海科技学院的校园问答助手。</p><p>我会整理珠科官网和招生网的公开信息，也能陪你打招呼、查日期时间、看天气和做简单计算。遇到不确定的校园政策，我会直接提醒你去核对官方通知。</p>`,
+        "吉小珠 · 助手介绍",
+        { followups: ["你能做什么？", "今天珠海天气怎么样？", "珠海科技学院是一所怎样的学校？"] }
+      );
+    }
+
+    if (abilityPattern.test(text)) {
+      return answer(
+        "abilities",
+        "我能帮你什么",
+        `<p>现在可以直接问我这些：</p><ul><li><strong>珠科资料：</strong>学校概况、专业、招生、转专业、奖助、校园生活、交通。</li><li><strong>日常问题：</strong>问候、致谢、日期、时间、心情聊天、简单笑话。</li><li><strong>实用小工具：</strong>珠海及常见城市实时天气、简单四则运算。</li></ul><p>超出资料范围的问题，我会说明边界，不硬编答案。</p>`,
+        "吉小珠 · 能力说明",
+        { followups: ["你好", "今天珠海天气怎么样？", "现在几点？"] }
+      );
+    }
+
+    if (thankPattern.test(text)) {
+      return answer(
+        "thanks",
+        "不用客气",
+        `<p>不用客气！能帮上忙就好。还要继续问珠科，或者想让我查一下天气？</p>`,
+        "吉小珠 · 日常对话",
+        { followups: ["继续介绍珠科", "今天天气怎么样？", "你能做什么？"] }
+      );
+    }
+
+    if (goodbyePattern.test(text)) {
+      const isNight = text.includes("晚安");
+      return answer(
+        "goodbye",
+        isNight ? "晚安" : "下次见",
+        `<p>${isNight ? "晚安，今天辛苦了。祝你睡个好觉。" : "好呀，下次见。需要珠科资料或者看天气时，再来找吉小珠。"}</p>`,
+        "吉小珠 · 日常对话",
+        { followups: ["晚安", "明天天气怎么样？", "谢谢你"] }
+      );
+    }
+
+    if (moodPattern.test(text)) {
+      return answer(
+        "mood",
+        "先缓一缓",
+        `<p>听起来你现在有点累。先不用急着把所有事情都解决，给自己几分钟喘口气。</p><p>如果只是想放空，可以去操场或图书馆旁边走走；如果想聊聊，也可以告诉我发生了什么。我不一定能替你解决，但会认真听。</p>`,
+        "吉小珠 · 日常对话",
+        { followups: ["给我讲个笑话", "学校哪里适合散步？", "今天天气怎么样？"] }
+      );
+    }
+
+    if (affectionPattern.test(text)) {
+      return answer(
+        "affection",
+        "谢谢你",
+        `<p>谢谢你这么说。我会继续认真回答，也会在不确定的时候明确告诉你。</p>`,
+        "吉小珠 · 日常对话",
+        { followups: ["你能做什么？", "你好", "今天天气怎么样？"] }
+      );
+    }
+
+    if (eatingPattern.test(text)) {
+      return answer(
+        "eating",
+        "我不吃饭，但我关心你的饭点",
+        `<p>我不用吃饭，不过你记得按时吃饭呀。珠科有两大食堂、8 个饭厅，选择还挺多。</p>`,
+        "吉小珠 · 日常对话",
+        { followups: ["珠科食堂怎么样？", "校园生活怎么样？", "今天天气怎么样？"] }
+      );
+    }
+
+    if (doingPattern.test(text)) {
+      return answer(
+        "doing",
+        "我在",
+        `<p>我在值班。现在可以帮你查珠科资料、看天气、查日期时间，也可以随便聊两句。</p>`,
+        "吉小珠 · 日常对话",
+        { followups: ["你能做什么？", "今天珠海天气怎么样？", "珠科是什么学校？"] }
+      );
+    }
+
+    if (/讲个笑话|说个笑话|逗我笑/.test(text)) {
+      return answer(
+        "joke",
+        "珠科限定冷笑话",
+        `<p>同学问：“为什么图书馆里不能大声讲笑话？”</p><p>因为大家都怕知识被“笑”掉了……还是去操场笑吧，海风会把尴尬吹走。</p>`,
+        "吉小珠 · 日常对话",
+        { followups: ["再来一个", "给我一点学习动力", "今天天气怎么样？"] }
+      );
+    }
+
+    if (greetingPattern.test(text)) {
+      const greeting = text.includes("晚上好") ? "晚上好" : text.includes("早上好") ? "早上好" : "你好";
+      return answer(
+        "greeting",
+        greeting,
+        `<p>${greeting}，我是 <strong>吉小珠</strong>。我在，今天想了解珠科，还是想先看看天气？</p>`,
+        "吉小珠 · 日常对话",
+        { followups: ["今天珠海天气怎么样？", "珠海科技学院是一所怎样的学校？", "你能做什么？"] }
+      );
+    }
+
+    return null;
+  }
+
+  async function getWeatherAnswer(question) {
+    const text = normalize(question);
+    const city = detectCity(text) || lastWeatherCity || "珠海";
+    const offset = getForecastOffset(text);
+    const cacheKey = `${city}-${offset}`;
+    const cached = WEATHER_CACHE.get(cacheKey);
+
+    if (cached && Date.now() - cached.fetchedAt < 10 * 60 * 1000) {
+      return cached.value;
+    }
+
+    lastWeatherCity = city;
+    const [latitude, longitude] = CITY_COORDS[city];
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    const params = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+      current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+      timezone: "auto",
+      forecast_days: "3"
+    });
+
+    try {
+      const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, {
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(`Weather request failed: ${response.status}`);
+      const data = await response.json();
+      const daily = data.daily;
+      const current = data.current;
+      if (!daily?.temperature_2m_max?.length || !daily?.temperature_2m_min?.length) {
+        throw new Error("Weather data is incomplete");
+      }
+
+      const dayNames = ["今天", "明天", "后天"];
+      const dayName = dayNames[offset];
+      const code = offset === 0 ? current.weather_code : daily.weather_code?.[offset];
+      const condition = WEATHER_CODES[code] || "天气状况暂不明确";
+      const high = Math.round(daily.temperature_2m_max[offset]);
+      const low = Math.round(daily.temperature_2m_min[offset]);
+      const rainChance = daily.precipitation_probability_max?.[offset];
+      const rainText = Number.isFinite(rainChance) ? `${rainChance}%` : "暂未提供";
+      const source = "Open-Meteo 实时天气预报";
+
+      let details;
+      if (offset === 0 && current) {
+        const temperature = Math.round(current.temperature_2m);
+        const feelsLike = Math.round(current.apparent_temperature);
+        details = `
+          <p><strong>${city} · ${dayName}</strong> ${condition}，当前 <mark>${temperature}°C</mark>，体感 ${feelsLike}°C。</p>
+          <ul>
+            <li>今日温度：${low}°C ～ ${high}°C</li>
+            <li>降雨概率：${rainText}</li>
+            <li>相对湿度：${Math.round(current.relative_humidity_2m)}%</li>
+            <li>风速：${Math.round(current.wind_speed_10m)} km/h</li>
+          </ul>
+          <p>${getDressingAdvice(temperature)}</p>
+        `;
+      } else {
+        details = `
+          <p><strong>${city} · ${dayName}</strong>预计${condition}。</p>
+          <ul>
+            <li>温度：${low}°C ～ ${high}°C</li>
+            <li>降雨概率：${rainText}</li>
+          </ul>
+          <p>${getDressingAdvice(Math.round((high + low) / 2))}</p>
+        `;
+      }
+
+      const value = answer(
+        "weather",
+        `${city}天气`,
+        `${details}<p>没有说城市时，我会优先按珠海查询；也可以直接问“北京天气”“明天会下雨吗”。</p>`,
+        `${source} · 仅作生活参考`,
+        {
+          links: [
+            ["Open-Meteo", "https://open-meteo.com/"],
+            ["中国天气网", "https://www.weather.com.cn/"]
+          ],
+          followups: ["明天会下雨吗？", "适合穿什么？", "后天天气怎么样？"]
+        }
+      );
+      WEATHER_CACHE.set(cacheKey, { value, fetchedAt: Date.now() });
+      return value;
+    } catch {
+      return answer(
+        "weather-unavailable",
+        "天气暂时没连上",
+        `<p>我暂时没有拿到 <strong>${city}</strong> 的实时天气，所以先不猜温度。</p><p>你可以稍后再试，或直接打开天气服务查看最新情况。</p>`,
+        "实时天气服务当前不可用",
+        {
+          links: [
+            ["中国天气网", "https://www.weather.com.cn/"],
+            ["Open-Meteo", "https://open-meteo.com/"]
+          ],
+          followups: ["现在几点？", "你能做什么？", "学校在哪里？"]
+        }
+      );
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
+  async function findAnswer(question) {
+    const text = normalize(question);
+    if (/天气|气温|几度|下雨|冷不冷|热不热|穿什么/.test(text)) {
+      return getWeatherAnswer(question);
+    }
+
+    const basic = getBasicAnswer(question, text);
+    if (basic) return basic;
+
+    const dateTime = getDateTimeAnswer(text);
+    if (dateTime) return dateTime;
+
+    const math = getMathAnswer(question);
+    if (math) return math;
+
+    return findStaticAnswer(question);
   }
 
   function scrollToLatest(behavior = "smooth") {
@@ -660,7 +1084,7 @@
       <div class="avatar" aria-hidden="true">珠</div>
       <div class="message-content">
         <div class="message-meta">
-          <strong>珠小科</strong>
+          <strong>吉小珠</strong>
           <span>正在整理</span>
         </div>
         <div class="message-bubble" aria-label="正在生成回答">
@@ -688,7 +1112,7 @@
       <div class="avatar" aria-hidden="true">珠</div>
       <div class="message-content">
         <div class="message-meta">
-          <strong>珠小科</strong>
+          <strong>吉小珠</strong>
           <span>${formatTime()}</span>
         </div>
         <div class="message-bubble">
@@ -730,17 +1154,17 @@
     if (suggestions) suggestions.hidden = !visible;
   }
 
-  function restoreHistory() {
+  async function restoreHistory() {
     try {
       const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       if (!Array.isArray(history) || !history.length) return;
 
       setIntroVisible(false);
-      history.slice(-2).forEach((item) => {
-        if (!item || typeof item.question !== "string") return;
+      for (const item of history.slice(-2)) {
+        if (!item || typeof item.question !== "string") continue;
         createUserMessage(item.question);
-        createAssistantMessage(findAnswer(item.question));
-      });
+        createAssistantMessage(await findAnswer(item.question));
+      }
       scrollToLatest("auto");
     } catch {
       setIntroVisible(true);
@@ -765,7 +1189,7 @@
     scrollToLatest();
 
     const typing = createTypingMessage();
-    const answer = findAnswer(trimmed);
+    const answer = await findAnswer(trimmed);
     const delay = reduceMotion ? 60 : Math.min(1000, 520 + trimmed.length * 8);
 
     await new Promise((resolve) => window.setTimeout(resolve, delay));
@@ -787,7 +1211,7 @@
       // Ignore storage restrictions.
     }
     showToast("已经开启新的对话");
-    scrollToLatest("auto");
+    chatScroll.scrollTo({ top: 0, behavior: "auto" });
     window.setTimeout(() => input.focus({ preventScroll: true }), 50);
   }
 
@@ -860,7 +1284,7 @@
     if (typeof aboutDialog.showModal === "function") {
       aboutDialog.showModal();
     } else {
-      window.alert("珠小科依据珠海科技学院官网和招生网公开资料整理常见问题。资料更新至 2026.09，具体政策以学校官方发布为准。");
+      window.alert("吉小珠依据珠海科技学院官网和招生网公开资料整理校园问题，也可以回答问候、日期、时间和天气。具体政策以学校官方发布为准。");
     }
   });
 
@@ -877,8 +1301,14 @@
     });
   }
 
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions.
+  }
+
   adjustTextarea();
-  restoreHistory();
+  restoreHistory().catch(() => setIntroVisible(true));
   if (window.matchMedia("(min-width: 821px)").matches) {
     window.setTimeout(() => input.focus({ preventScroll: true }), 700);
   }

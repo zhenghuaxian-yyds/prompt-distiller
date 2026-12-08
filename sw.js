@@ -1,11 +1,14 @@
-const CACHE_NAME = "zhu-xiaoke-shell-v3";
+const CACHE_NAME = "ji-xiaozhu-shell-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
+  "./brand.css",
   "./app.js",
   "./assistant.webmanifest",
-  "./assistant-icon.svg"
+  "./assistant-icon.png",
+  "./zcst-crest-white.png",
+  "./zcst-logo-white.png"
 ];
 
 self.addEventListener("install", (event) => {

@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#102a2b">
-  <meta name="description" content="珠小科：珠海科技学院校园问答助手。快速了解学校概况、专业选择、招生录取、校园生活与咨询方式。">
+  <meta name="theme-color" content="#ea2d57">
+  <meta name="description" content="吉小珠：珠海科技学院校园问答助手。了解学校、专业、招生和校园生活，也可以聊天气、日期与日常。">
   <meta name="color-scheme" content="light">
-  <meta property="og:title" content="珠小科 · 珠海科技学院问答助手">
-  <meta property="og:description" content="把关于珠科的问题，问个明白。">
+  <meta property="og:title" content="吉小珠 · 珠海科技学院问答助手">
+  <meta property="og:description" content="校园问题、日常问候、实时天气，都可以问吉小珠。">
   <meta property="og:type" content="website">
-  <title>珠小科 · 珠海科技学院问答助手</title>
+  <title>吉小珠 · 珠海科技学院问答助手</title>
   <link rel="manifest" href="./assistant.webmanifest">
-  <link rel="icon" href="./assistant-icon.svg" type="image/svg+xml">
+  <link rel="icon" href="./assistant-icon.png" type="image/png">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./brand.css">
 </head>
 <body>
   <div class="page-glow page-glow--one" aria-hidden="true"></div>
@@ -20,17 +21,16 @@
   <div class="grain" aria-hidden="true"></div>
 
   <main class="app-shell">
-    <aside class="brand-panel" aria-label="珠小科介绍">
+    <aside class="brand-panel" aria-label="吉小珠与珠海科技学院介绍">
+      <img class="crest-watermark" src="./zcst-crest-white.png" alt="" aria-hidden="true">
+
       <div class="brand-top">
-        <a class="brand-lockup" href="./index.html" aria-label="珠小科首页">
+        <a class="brand-lockup" href="./index.html" aria-label="吉小珠首页">
           <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48" role="img">
-              <path d="M12 32.5 20.1 15 29 32.6h7.5L24.3 7.2 10.5 35.1h7.4l3.2-7.1 3.1 6.4H12Z" fill="currentColor"/>
-              <path d="M9.4 38.5c5 3.1 10.7 4.6 16.6 4.2 4.8-.3 9.3-1.9 13.2-4.7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"/>
-            </svg>
+            <img src="./zcst-crest-white.png" alt="">
           </span>
           <span>
-            <b>珠小科</b>
+            <b>吉小珠</b>
             <small>ZCST CAMPUS GUIDE</small>
           </span>
         </a>
@@ -42,15 +42,15 @@
 
       <section class="brand-story">
         <p class="eyebrow"><span></span> 珠海科技学院 · 校园问答助手</p>
-        <h1>把关于珠科的问题，<br><em>问个明白。</em></h1>
+        <h1>校园问题，<br><em>问吉小珠。</em></h1>
         <p class="brand-lead">
-          从专业选择到校园生活，把散落在官网里的信息，整理成一段看得懂、找得到的回答。
+          从专业与招生，到今天的天气和一句问候。学校资料有出处，日常交流也有回应。
         </p>
       </section>
 
-      <section class="orbit-scene" aria-label="珠海科技学院数据概览" aria-live="off">
+      <section class="orbit-scene" aria-label="珠海科技学院数据概览">
         <div class="orbit-caption orbit-caption--top">
-          <span>山海之间</span>
+          <span>莲花 · 书本 · 繁星</span>
           <strong>2421<small>亩校园</small></strong>
         </div>
 
@@ -63,7 +63,7 @@
           <i class="orbit-dot orbit-dot--c"></i>
           <div class="core-orb">
             <span class="core-orb__halo"></span>
-            <span class="core-orb__letter">Z</span>
+            <img class="core-orb__crest" src="./zcst-crest-white.png" alt="">
             <span class="core-orb__pulse"></span>
           </div>
           <div class="scene-label scene-label--left">18 <small>二级学院</small></div>
@@ -72,10 +72,15 @@
         </div>
 
         <div class="orbit-caption orbit-caption--bottom">
-          <span>在海风里学习</span>
+          <span>月牙 · 太阳 · 海风</span>
           <strong>31,000<small>+ 在校本科生</small></strong>
         </div>
       </section>
+
+      <div class="official-signature">
+        <img src="./zcst-logo-white.png" alt="珠海科技学院">
+        <span>校徽视觉元素：莲花、书本、繁星、月牙、太阳</span>
+      </div>
 
       <div class="brand-footer">
         <p><span class="live-dot"></span> 资料更新至 2026.09</p>
@@ -83,18 +88,15 @@
       </div>
     </aside>
 
-    <section class="chat-panel" aria-label="珠小科问答区">
+    <section class="chat-panel" aria-label="吉小珠问答区">
       <header class="chat-header">
         <div class="chat-identity">
           <span class="mobile-avatar" aria-hidden="true">
-            <svg viewBox="0 0 48 48">
-              <path d="M12 32.5 20.1 15 29 32.6h7.5L24.3 7.2 10.5 35.1h7.4l3.2-7.1 3.1 6.4H12Z" fill="currentColor"/>
-              <path d="M9.4 38.5c5 3.1 10.7 4.6 16.6 4.2 4.8-.3 9.3-1.9 13.2-4.7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"/>
-            </svg>
+            <img src="./zcst-crest-white.png" alt="">
           </span>
           <div>
-            <h2>珠小科</h2>
-            <p><span class="status-dot"></span> 校园资料问答 · 在线</p>
+            <h2>吉小珠</h2>
+            <p><span class="status-dot"></span> 校园问答 · 日常聊天 · 在线</p>
           </div>
         </div>
         <div class="header-actions">
@@ -115,27 +117,35 @@
       <div class="chat-scroll" id="chatScroll">
         <div class="conversation" id="messages" role="log" aria-live="polite" aria-relevant="additions">
           <article class="message message--assistant message--welcome" data-welcome>
-            <div class="avatar" aria-hidden="true">珠</div>
+            <div class="avatar" aria-hidden="true">吉</div>
             <div class="message-content">
               <div class="message-meta">
-                <strong>珠小科</strong>
+                <strong>吉小珠</strong>
                 <span>刚刚</span>
               </div>
               <div class="message-bubble message-bubble--welcome">
-                <p class="welcome-question">你好，今天想了解珠科什么？</p>
-                <p>我可以聊学校概况、专业选择、招生录取、转专业、奖助政策、校园生活和到校交通。答案会附上官方出处。</p>
+                <p class="welcome-question">你好，我是吉小珠。</p>
+                <p>珠科的问题可以问我，也可以和我打招呼、问天气、查日期。校园答案会附官方出处，日常问题会给你一个明确的回应。</p>
                 <div class="welcome-highlights" aria-label="助手能力">
-                  <span><i></i> 公开资料整理</span>
-                  <span><i></i> 手机端适配</span>
-                  <span><i></i> 来源可追溯</span>
+                  <span><i></i> 校园资料</span>
+                  <span><i></i> 日常对话</span>
+                  <span><i></i> 珠海天气</span>
                 </div>
               </div>
             </div>
           </article>
 
+          <section class="daily-prompts" aria-label="日常问题快捷入口">
+            <span>日常也能问</span>
+            <button type="button" data-question="你好">你好</button>
+            <button type="button" data-question="今天珠海天气怎么样？">珠海天气</button>
+            <button type="button" data-question="现在几点？">现在几点</button>
+            <button type="button" data-question="你能做什么？">你会什么</button>
+          </section>
+
           <section class="suggestion-block" aria-labelledby="suggestionTitle">
             <div class="suggestion-heading">
-              <p id="suggestionTitle">试着从这些问题开始</p>
+              <p id="suggestionTitle">关于珠科，从这里开始</p>
               <span>快速提问</span>
             </div>
             <div class="suggestion-grid">
@@ -191,7 +201,7 @@
             name="question"
             rows="1"
             maxlength="240"
-            placeholder="问问专业、分数、宿舍或交通…"
+            placeholder="问珠科，也可以聊天气、日期或日常…"
             autocomplete="off"
             enterkeyhint="send"
             aria-describedby="inputHint"
@@ -206,24 +216,25 @@
           <span>Enter 发送 <i></i> Shift + Enter 换行</span>
           <button type="button" id="randomQuestionButton">换个问题 <span aria-hidden="true">✦</span></button>
         </div>
-        <p class="ai-note">珠小科可能有遗漏，招生与政策信息请以学校官方最新发布为准。</p>
+        <p class="ai-note">校园信息请以学校官方最新发布为准 · 实时天气由 Open-Meteo 提供</p>
       </div>
     </section>
   </main>
 
   <dialog class="about-dialog" id="aboutDialog">
     <button class="dialog-close" id="closeAboutButton" type="button" aria-label="关闭说明">×</button>
-    <p class="eyebrow eyebrow--dark"><span></span> ABOUT ZHU XIAOKE</p>
-    <h2>关于珠小科</h2>
-    <p>珠小科是一个面向手机与电脑的校园资料问答界面，依据珠海科技学院官网、招生网等公开资料整理常见问题。</p>
+    <p class="eyebrow eyebrow--dark"><span></span> ABOUT JI XIAOZHU</p>
+    <h2>关于吉小珠</h2>
+    <p>吉小珠是面向手机与电脑的校园问答助手。它会整理珠海科技学院公开信息，也会回应问候、致谢、日期、时间、天气和简单计算。</p>
     <div class="dialog-grid">
       <div><strong>资料口径</strong><span>学校简介数据截至 2026 年 9 月；招生信息以 2026 年公开内容为参考。</span></div>
-      <div><strong>隐私说明</strong><span>问题仅在你的浏览器中处理；最近对话只保存在本机 localStorage。</span></div>
+      <div><strong>隐私说明</strong><span>对话保存在本机浏览器。仅在使用天气功能时，向 Open-Meteo 发送所选城市坐标。</span></div>
+      <div><strong>视觉来源</strong><span>粉色、白色及校徽视觉参考珠海科技学院官网《学校标识》。</span></div>
       <div><strong>特别提示</strong><span>这是非官方学习工具，不替代学校正式通知、招生章程或工作人员答复。</span></div>
     </div>
     <div class="dialog-actions">
       <a href="https://www.zcst.edu.cn/" target="_blank" rel="noreferrer">学校官网 ↗</a>
-      <a href="https://zsb.zcst.edu.cn/" target="_blank" rel="noreferrer">招生网 ↗</a>
+      <a href="https://www.zcst.edu.cn/xxbs/list.htm" target="_blank" rel="noreferrer">学校标识 ↗</a>
     </div>
   </dialog>
 
