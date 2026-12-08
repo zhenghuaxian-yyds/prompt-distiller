@@ -28,6 +28,34 @@
   const WEATHER_CACHE = new Map();
   const MAX_CONTEXT_TURNS = 4;
   const MAX_CONTEXT_PAYLOAD_LENGTH = 560;
+  const AI_RATE_LIMIT_MAX = 6;
+  const AI_RATE_LIMIT_WINDOW = 60_000;
+  const AI_REQUEST_TIMEOUT = 12_000;
+  const DEFAULT_SOURCE_POLICY = {
+    officialHostSuffixes: ["zcst.edu.cn", "xszz.edu.cn"],
+    experientialAnswerIds: new Set([
+      "academic-help",
+      "campus-access",
+      "campus-distance",
+      "campus-services",
+      "commute",
+      "computer-policy",
+      "dormitory-access",
+      "express",
+      "express-early",
+      "failed-course",
+      "fallback",
+      "health-support",
+      "makeup-failed",
+      "military-phone",
+      "student-file",
+      "takeout"
+    ]),
+    mixedAnswerIds: new Set(["military-prep"])
+  };
+  let sourcePolicy = DEFAULT_SOURCE_POLICY;
+  let aiRequestTimes = [];
+  let aiFailureReason = "";
   let lastWeatherCity = "珠海";
   let recognition = null;
   let voiceListening = false;
@@ -174,7 +202,7 @@
       ]
     },
     {
-      test: /挂科|补考|重修|成绩|学籍|毕业|学位|论文|课程|考试|学分/,
+      test: /挂科|补考|重修|成绩|学籍|休学|复学|退学|处分|请假|毕业|学位|论文|课程|考试|学分/,
       links: () => [
         ["教务处通知", official.jwc],
         ["官网检索教务通知", getOfficialSearchUrl("教务通知")]
@@ -254,7 +282,7 @@
       test: /二级学院.*(几个|多少|几所|数量)|(多少个|几个|多少所).*二级学院|学院数量|学院有多少|有多少个学院/,
       title: "二级学院数量",
       body: `<p>珠海科技学院现设 <mark>18 个二级学院</mark>。</p><p>学校同时开设 71 个本科专业，覆盖 9 大学科门类。</p>`,
-      source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
+      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
       links: [["学校简介", official.intro]],
       followups: ["学校有多少个本科专业？", "学校有几个学科门类？", "学校有多少在校生？"]
     },
@@ -263,7 +291,7 @@
       test: /本科专业.*(多少|几个|数量)|(多少|几个).*本科专业|专业数|开设多少.*专业/,
       title: "本科专业数量",
       body: `<p>学校目前开设 <mark>71 个本科专业</mark>，覆盖经济学、法学、文学、理学、工学、医学、管理学、艺术学、教育学 9 大学科门类。</p>`,
-      source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
+      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
       links: [["全部专业", official.majors], ["学校简介", official.intro]],
       followups: ["学校有几个二级学院？", "有哪些国家级一流专业？", "可以按兴趣推荐专业吗？"]
     },
@@ -272,7 +300,7 @@
       test: /学科门类|多少个学科|几个学科|学科数量|九大学科/,
       title: "学科门类数量",
       body: `<p>学校本科专业覆盖 <mark>9 大学科门类</mark>：经济学、法学、文学、理学、工学、医学、管理学、艺术学、教育学。</p>`,
-      source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
+      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
       links: [["学校简介", official.intro], ["专业介绍", official.majors]],
       followups: ["学校有多少个本科专业？", "学校有几个二级学院？", "优势专业有哪些？"]
     },
@@ -281,7 +309,7 @@
       test: /校园.*(多大|面积|几亩|多少亩)|占地.*(多少|几亩)|学校大不大/,
       title: "校园面积",
       body: `<p>珠海科技学院校园占地面积约 <mark>2,421 亩</mark>，按滨海建筑风格整体规划。</p>`,
-      source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
+      source: "校园面积沿用 2026-09 口径，当前官网简介页待复核",
       links: [["学校简介", official.intro], ["校园风光", official.campus]],
       followups: ["学校环境怎么样？", "学校有多少在校生？", "从珠海机场到学校方便吗？"]
     },
@@ -290,7 +318,7 @@
       test: /在校生.*(多少|几人|多少人|数量)|多少.*在校生|学生人数|有多少学生|学校有多少人/,
       title: "在校生规模",
       body: `<p>学校现有全日制普通本科在校生 <mark>31,000 余名</mark>。</p>`,
-      source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
+      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
       links: [["学校简介", official.intro]],
       followups: ["学校有几个二级学院？", "学校有多少个本科专业？", "学校占地面积多大？"]
     },
@@ -326,7 +354,7 @@
       test: /学校排名|民办排名|软科排名|排名怎么样|全国第几|广东第几/,
       title: "学校排名",
       body: `<p>学校官网公开表述为：稳居软科中国民办高校排名前三，连续六年名列广东省民办高校第一。</p>`,
-      source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
+      source: "珠海科技学院官网《学校简介》，2026-12-09 复核",
       links: [["学校简介", official.intro]],
       followups: ["学校是公办还是民办？", "学校的优势专业有哪些？", "学校升学就业怎么样？"]
     },
@@ -335,7 +363,7 @@
       test: /师资|老师怎么样|教师队伍|教授多不多|博导/,
       title: "师资力量",
       body: `<p>学校官网公开数据包括：二级教授 18 名、博士生导师 44 名、省级教学名师 13 名、全国优秀教师 1 名。</p><p>不同学院和专业的教师配置会有差异，想了解某个专业可以继续指定专业名称。</p>`,
-      source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
+      source: "珠海科技学院官网《学校简介》与《名师风采》",
       links: [["学校简介", official.intro], ["名师风采", "https://www.zcst.edu.cn/msfc_4613/list.htm"]],
       followups: ["计算机专业师资怎么样？", "学校有多少个专业？", "学校排名怎么样？"]
     },
@@ -816,7 +844,7 @@
         ["学校简介", official.intro],
         ["专业介绍", official.majors]
       ],
-      source: "珠海科技学院官网《学校简介》，数据截至 2026 年 9 月",
+      source: "珠海科技学院官网《学校简介》（概况 2026-12-09 复核，面积沿用 2026-09）",
       followups: ["学校有哪些王牌专业？", "珠科的升学就业怎么样？", "校园生活方便吗？"]
     },
     {
@@ -1309,6 +1337,83 @@
       .replace(/[\s\u3000，。！？、,.!?;；:："'“”‘’（）()【】[\]<>《》]/g, "");
   }
 
+  function formatDataDate(value) {
+    return String(value || "").replace(/-/g, ".");
+  }
+
+  function applyKnowledgeMeta(meta) {
+    if (!meta || meta.schemaVersion !== 1) return;
+
+    Object.entries(meta.facts || {}).forEach(([key, fact]) => {
+      document.querySelectorAll(`[data-fact-value="${key}"]`).forEach((element) => {
+        element.textContent = fact.display ?? String(fact.value ?? "");
+      });
+      document.querySelectorAll(`[data-fact-unit="${key}"]`).forEach((element) => {
+        element.textContent = fact.unit || "";
+      });
+      document.querySelectorAll(`[data-fact-key="${key}"]`).forEach((element) => {
+        element.dataset.factStatus = fact.status || "unknown";
+        element.title = fact.note || `最近核验：${fact.lastVerified || "未记录"}`;
+      });
+    });
+
+    const policy = meta.sourcePolicy || {};
+    sourcePolicy = {
+      officialHostSuffixes: Array.isArray(policy.officialHostSuffixes)
+        ? policy.officialHostSuffixes
+        : DEFAULT_SOURCE_POLICY.officialHostSuffixes,
+      experientialAnswerIds: new Set(
+        Array.isArray(policy.experientialAnswerIds)
+          ? policy.experientialAnswerIds
+          : [...DEFAULT_SOURCE_POLICY.experientialAnswerIds]
+      ),
+      mixedAnswerIds: new Set(
+        Array.isArray(policy.mixedAnswerIds)
+          ? policy.mixedAnswerIds
+          : [...DEFAULT_SOURCE_POLICY.mixedAnswerIds]
+      )
+    };
+
+    const status = meta.pageStatus || {};
+    const reviewDue = status.quarterlyReviewDue ? new Date(`${status.quarterlyReviewDue}T23:59:59+08:00`) : null;
+    const reviewOverdue = reviewDue && Date.now() > reviewDue.getTime();
+    const areaReview = meta.facts?.campusArea?.status === "review-due";
+    const statusText = reviewOverdue
+      ? `季度复核已到期 · 招生 ${status.admissionsCycle || "当年"} 口径`
+      : `概况 ${formatDataDate(status.profileRevalidatedAt)} 复核 · 招生 ${status.admissionsCycle || "当年"} 口径`;
+    const nextApplicantCycle = status.nextAdmissionsCycle || "下一届";
+    const noteText = [
+      `资料状态：${statusText}`,
+      `${nextApplicantCycle} 届请核对当年招生通知`,
+      areaReview ? "2421 亩待复核" : "",
+      "非官方学习工具"
+    ].filter(Boolean).join(" · ");
+
+    const brandStatus = document.querySelector("#dataFreshnessStatus");
+    if (brandStatus) {
+      brandStatus.textContent = statusText;
+      brandStatus.dataset.status = reviewOverdue ? "overdue" : status.status || "unknown";
+    }
+    const dataNote = document.querySelector("#dataFreshnessNote");
+    if (dataNote) dataNote.textContent = noteText;
+    const aboutFreshness = document.querySelector("#aboutDataFreshness");
+    if (aboutFreshness) {
+      aboutFreshness.textContent =
+        `概况最近复核 ${status.profileRevalidatedAt || "未记录"}；招生资料为 ${status.admissionsCycle || "未知"} 年口径，${status.nextAdmissionsCycle || "下一年"} 考生务必核对当年通知；校园面积数据待复核。`;
+    }
+  }
+
+  async function loadKnowledgeMeta() {
+    try {
+      const response = await fetch("./knowledge-meta.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`Knowledge metadata request failed: ${response.status}`);
+      applyKnowledgeMeta(await response.json());
+    } catch {
+      const dataNote = document.querySelector("#dataFreshnessNote");
+      if (dataNote) dataNote.textContent = "资料状态未能加载 · 请以学校官网最新通知为准 · 非官方学习工具";
+    }
+  }
+
   function matchesLocalRule(text, rule) {
     return rule.test.test(text)
       && (!rule.core || rule.core.test(text))
@@ -1368,14 +1473,82 @@
     };
   }
 
+  function hasOfficialSourceLink(links = []) {
+    return links.some(([, url]) => {
+      try {
+        const hostname = new URL(url).hostname;
+        return sourcePolicy.officialHostSuffixes.some(
+          (suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`)
+        );
+      } catch {
+        return false;
+      }
+    });
+  }
+
+  function getSourcePresentation(id, source, links = [], explicitKind = "") {
+    if (explicitKind) {
+      const explicitLabels = {
+        ai: "AI 整理 · 需核对",
+        realtime: "实时数据",
+        assistant: "助手回应"
+      };
+      return {
+        kind: explicitKind,
+        label: explicitLabels[explicitKind] || "一般资料 · 非官方",
+        text: source
+      };
+    }
+
+    if (id === "deepseek") {
+      return { kind: "ai", label: "AI 整理 · 需核对", text: source };
+    }
+    if (/Open-Meteo|实时天气|设备时间/.test(source)) {
+      return { kind: "realtime", label: "实时数据", text: source };
+    }
+    if (/^吉小珠/.test(source)) {
+      return { kind: "assistant", label: "助手回应", text: source };
+    }
+    if (sourcePolicy.mixedAnswerIds.has(id)) {
+      return {
+        kind: "mixed",
+        label: "校方资料 + 一般建议",
+        text: source
+      };
+    }
+    if (sourcePolicy.experientialAnswerIds.has(id)) {
+      return {
+        kind: "experience",
+        label: "经验性 · 非官方",
+        text: source
+      };
+    }
+    if (hasOfficialSourceLink(links)) {
+      return {
+        kind: "official",
+        label: "官方公开资料",
+        text: source
+      };
+    }
+    return {
+      kind: "general",
+      label: "一般资料 · 非官方",
+      text: source
+    };
+  }
+
   function answer(id, title, body, source, options = {}) {
+    const sourceMeta = getSourcePresentation(id, source, options.links || [], options.sourceKind);
     return {
       id,
       title,
       body,
-      source,
+      source: sourceMeta.text,
+      sourceKind: sourceMeta.kind,
+      sourceLabel: sourceMeta.label,
       links: options.links || [],
-      followups: options.followups || []
+      followups: options.followups || [],
+      serviceNotice: options.serviceNotice || ""
     };
   }
 
@@ -1751,7 +1924,7 @@
 
     if (matchedRule) {
       links = matchedRule.links(question);
-    } else if (/(学校|珠科|珠海科技学院|校园|招生|宿舍|食堂|专业|老师|教务|奖助)/.test(text)) {
+    } else if (/(学校|珠科|珠海科技学院|校园|招生|宿舍|食堂|专业|老师|教务|休学|复学|退学|处分|奖助)/.test(text)) {
       links = [
         ["学校简介", official.intro],
         [`官网检索“${getOfficialSearchTerm(question)}”`, getOfficialSearchUrl(getOfficialSearchTerm(question))]
@@ -1822,12 +1995,37 @@
     return question;
   }
 
+  function reserveAiRequest() {
+    const now = Date.now();
+    aiRequestTimes = aiRequestTimes.filter((timestamp) => now - timestamp < AI_RATE_LIMIT_WINDOW);
+    if (aiRequestTimes.length >= AI_RATE_LIMIT_MAX) {
+      aiFailureReason = `自由问答请求有点频繁，请约一分钟后重试；本地校园资料仍可继续查询。`;
+      setAssistantAiAvailability(false);
+      return false;
+    }
+    aiRequestTimes.push(now);
+    return true;
+  }
+
+  function setAssistantAiAvailability(available) {
+    if (!assistantStatus) return;
+    assistantStatus.textContent = available
+      ? "校园问答 · DeepSeek 补充回答 · 在线"
+      : "校园问答 · 本地资料可用";
+  }
+
   async function getDeepSeekAnswer(question, context = []) {
-    if (!aiEnabled) return null;
+    aiFailureReason = "";
+    if (!aiEnabled) {
+      aiFailureReason = "自由问答服务未启用，当前仅使用本地资料。";
+      setAssistantAiAvailability(false);
+      return null;
+    }
+    if (!reserveAiRequest()) return null;
 
     const references = getOfficialReferences(question);
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 25000);
+    const timeout = window.setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT);
     try {
       const response = await fetch(aiProxyUrl, {
         method: "POST",
@@ -1837,22 +2035,40 @@
         }),
         signal: controller.signal
       });
-      if (!response.ok) return null;
+      if (!response.ok) {
+        aiFailureReason = response.status === 429
+          ? "自由问答额度暂时达到上限，请稍后再试；本地校园资料仍可继续查询。"
+          : `自由问答服务暂时不可用（状态 ${response.status}），已切换为本地资料。`;
+        setAssistantAiAvailability(false);
+        return null;
+      }
       const result = await response.json();
-      if (!result?.answer) return null;
+      if (!result?.answer) {
+        aiFailureReason = "自由问答服务没有返回有效内容，已切换为本地资料。";
+        setAssistantAiAvailability(false);
+        return null;
+      }
+      setAssistantAiAvailability(true);
+      const needsPolicyCheck = /休学|转专业|学籍|毕业|学位|处分|招生|录取|志愿|奖助|学费|住宿费|宿舍|报到|军训/.test(normalize(question));
+      const formattedAnswer = formatAIAnswer(result.answer);
       return answer(
         "deepseek",
         "DeepSeek 补充回答",
-        formatAIAnswer(result.answer),
+        `${needsPolicyCheck ? `<p class="ai-verification-note">这是 AI 整理的一般信息，不是学校原文。具体条件、材料和办理时间请以下方官方入口为准。</p>` : ""}${formattedAnswer}`,
         references.length
-          ? `DeepSeek 实时生成 · 可核对：${references.map(([label]) => label).join("、")} · 重要政策请核对学校官方信息`
-          : "DeepSeek 实时生成 · 重要政策请核对学校官方信息",
+          ? `DeepSeek 生成 · 可核对：${references.map(([label]) => label).join("、")} · 重要政策请核对学校官方信息`
+          : "DeepSeek 生成 · 重要政策请核对学校官方信息",
         {
           links: references,
-          followups: ["换个说法再问一次", "学校地址是什么？", "你能做什么？"]
+          followups: ["换个说法再问一次", "学校地址是什么？", "你能做什么？"],
+          sourceKind: "ai"
         }
       );
-    } catch {
+    } catch (error) {
+      aiFailureReason = error?.name === "AbortError"
+        ? "自由问答服务响应超时，已切换为本地资料。"
+        : "自由问答服务连接失败，已切换为本地资料。";
+      setAssistantAiAvailability(false);
       return null;
     } finally {
       window.clearTimeout(timeout);
@@ -1891,6 +2107,12 @@
     if (staticAnswer.id !== "fallback") return staticAnswer;
     const deepSeekAnswer = await getDeepSeekAnswer(question, context);
     if (deepSeekAnswer) return deepSeekAnswer;
+    if (aiFailureReason) {
+      return {
+        ...staticAnswer,
+        serviceNotice: aiFailureReason
+      };
+    }
     return staticAnswer;
   }
 
@@ -1978,7 +2200,10 @@
         <div class="message-bubble">
           ${entry.body}
           ${links ? `<div class="answer-links">${links}</div>` : ""}
-          <div class="answer-source">${escapeHtml(entry.source)}</div>
+          ${entry.serviceNotice ? `<div class="service-notice" role="status">${escapeHtml(entry.serviceNotice)}</div>` : ""}
+          <div class="answer-source answer-source--${escapeHtml(entry.sourceKind || "general")}" title="${escapeHtml(entry.sourceLabel || "一般资料")}">
+            ${escapeHtml(entry.source)}
+          </div>
         </div>
         <div class="message-tools">
           <button class="message-tool" type="button" data-copy>
@@ -2291,7 +2516,9 @@
     const links = Array.from(bubble.querySelectorAll(".answer-links a"))
       .map((link) => `${link.textContent.trim()}：${link.href}`)
       .join("\n");
-    const text = `${bubble.innerText.trim()}${links ? `\n\n${links}` : ""}`;
+    const sourceLabel = bubble.querySelector(".answer-source")?.title || "";
+    const sourceLevel = sourceLabel ? `\n\n来源等级：${sourceLabel}` : "";
+    const text = `${bubble.innerText.trim()}${sourceLevel}${links ? `\n\n${links}` : ""}`;
     try {
       await navigator.clipboard.writeText(text);
       const oldText = button.innerHTML;
@@ -2381,6 +2608,7 @@
       showToast("当前浏览器没有语音识别接口，可改用 Edge、Safari、Chrome，或使用手机系统键盘听写");
     }
   });
+  loadKnowledgeMeta();
   initializeVoiceInput();
   adjustTextarea();
   restoreHistory().catch(() => setIntroVisible(true));

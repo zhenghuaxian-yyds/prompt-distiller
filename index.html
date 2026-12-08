@@ -19,11 +19,12 @@
   <meta name="twitter:description" content="校园事实、日常交流、实时天气与语音转文字。">
   <meta name="twitter:image" content="https://zhenghuaxian-yyds.github.io/prompt-distiller/og-image.png">
   <title>吉小珠 · 珠海科技学院问答助手</title>
-  <link rel="manifest" href="./assistant.webmanifest?v=iteration8">
-  <link rel="icon" href="./favicon-32.png?v=iteration8" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=iteration8" sizes="180x180">
-  <link rel="stylesheet" href="./styles.css?v=iteration8">
-  <link rel="stylesheet" href="./brand.css?v=iteration8">
+  <link rel="canonical" href="https://zhenghuaxian-yyds.github.io/prompt-distiller/">
+  <link rel="manifest" href="./assistant.webmanifest?v=iteration9">
+  <link rel="icon" href="./favicon-32.png?v=iteration9" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=iteration9" sizes="180x180">
+  <link rel="stylesheet" href="./styles.css?v=iteration9">
+  <link rel="stylesheet" href="./brand.css?v=iteration9">
 </head>
 <body>
   <div class="page-glow page-glow--one" aria-hidden="true"></div>
@@ -59,9 +60,15 @@
       </section>
 
       <section class="orbit-scene" aria-label="珠海科技学院数据概览">
-        <div class="orbit-caption orbit-caption--top">
-          <span>莲花 · 书本 · 繁星</span>
-          <strong>2421<small>亩校园</small></strong>
+        <div class="orbit-summary">
+          <div class="orbit-summary__item" data-fact-key="campusArea">
+            <span>校园面积</span>
+            <strong><span data-fact-value="campusArea">2421</span><small data-fact-unit="campusArea">亩校园</small></strong>
+          </div>
+          <div class="orbit-summary__item" data-fact-key="studentCount">
+            <span>在校本科生</span>
+            <strong><span data-fact-value="studentCount">31,000+</span></strong>
+          </div>
         </div>
 
         <div class="orbit-stage" aria-hidden="true">
@@ -76,15 +83,14 @@
             <img class="core-orb__crest" src="./zcst-crest-white.png" alt="">
             <span class="core-orb__pulse"></span>
           </div>
-          <div class="scene-label scene-label--left">18 <small>二级学院</small></div>
-          <div class="scene-label scene-label--right">71 <small>本科专业</small></div>
-          <div class="scene-label scene-label--bottom">9 <small>大学科门类</small></div>
         </div>
 
-        <div class="orbit-caption orbit-caption--bottom">
-          <span>月牙 · 太阳 · 海风</span>
-          <strong>31,000<small>+ 在校本科生</small></strong>
+        <div class="orbit-fact-chips">
+          <span data-fact-key="collegeCount"><b data-fact-value="collegeCount">18</b><small data-fact-unit="collegeCount">二级学院</small></span>
+          <span data-fact-key="majorCount"><b data-fact-value="majorCount">71</b><small data-fact-unit="majorCount">本科专业</small></span>
+          <span data-fact-key="disciplineCount"><b data-fact-value="disciplineCount">9</b><small data-fact-unit="disciplineCount">大学科门类</small></span>
         </div>
+        <p class="orbit-symbols">莲花 · 书本 · 繁星 · 月牙 · 太阳</p>
       </section>
 
       <div class="official-signature">
@@ -93,7 +99,7 @@
       </div>
 
       <div class="brand-footer">
-        <p><span class="live-dot"></span> 资料更新至 2026.09</p>
+        <p><span class="live-dot"></span><span id="dataFreshnessStatus">资料状态加载中</span></p>
         <p>非官方学习工具</p>
       </div>
     </aside>
@@ -107,6 +113,7 @@
           <div>
             <h2>吉小珠</h2>
             <p><span class="status-dot"></span><span id="assistantStatus">校园问答 · 日常聊天 · 在线</span></p>
+            <p class="mobile-brand-tagline"><span></span>珠海科技学院 · 校园问答助手</p>
           </div>
         </div>
         <div class="header-actions">
@@ -241,7 +248,7 @@
           <span>Enter 发送 <i></i> 语音转文字后，确认再发送</span>
           <button type="button" id="randomQuestionButton">换个问题 <span aria-hidden="true">✦</span></button>
         </div>
-        <p class="ai-note">校园信息请以学校官方最新发布为准 · 部分自由问答由 DeepSeek 补充</p>
+        <p class="ai-note" id="dataFreshnessNote">资料状态加载中 · 非官方学习工具</p>
       </div>
     </section>
   </main>
@@ -252,7 +259,8 @@
     <h2>关于吉小珠</h2>
     <p>吉小珠是面向手机与电脑的校园问答助手。它优先使用经过整理的校园事实，无法命中的自由问题可交给 DeepSeek 补充回答，并支持浏览器语音转文字。</p>
     <div class="dialog-grid">
-      <div><strong>资料口径</strong><span>学校简介数据截至 2026 年 9 月；招生信息以 2026 年公开内容为参考。</span></div>
+      <div><strong>资料口径</strong><span id="aboutDataFreshness">概况最近复核 2026-12-09；招生资料为 2026 年口径，2027 考生务必核对当年通知。</span></div>
+      <div><strong>来源分级</strong><span>官方资料、经验性非官方内容、AI 整理和实时数据会使用不同标签，避免把推测当成学校规定。</span></div>
       <div><strong>隐私说明</strong><span>历史对话保存在本机。天气查询会发送城市坐标；语音权限仅在点击麦克风后请求，转写结果会先写入输入框供你修改，不会自动发送；无法命中的问题会发送给 DeepSeek 代理。</span></div>
       <div><strong>视觉来源</strong><span>粉色、白色及校徽视觉参考珠海科技学院官网《学校标识》。</span></div>
       <div><strong>特别提示</strong><span>这是非官方学习工具，不替代学校正式通知、招生章程或工作人员答复。</span></div>
@@ -260,12 +268,13 @@
     <div class="dialog-actions">
       <a href="https://www.zcst.edu.cn/" target="_blank" rel="noreferrer">学校官网 ↗</a>
       <a href="https://www.zcst.edu.cn/xxbs/list.htm" target="_blank" rel="noreferrer">学校标识 ↗</a>
+      <a href="./CONTENT-AUDIT.md" target="_blank" rel="noreferrer">季度核查清单 ↗</a>
     </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./ai-config.js?v=context1" defer></script>
-  <script src="./app.js?v=context1" defer></script>
+  <script src="./ai-config.js?v=trust1" defer></script>
+  <script src="./app.js?v=trust1" defer></script>
 </body>
 </html>

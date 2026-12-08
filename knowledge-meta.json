@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageStatus": {
+    "profileRevalidatedAt": "2026-12-09",
+    "admissionsCycle": 2026,
+    "nextAdmissionsCycle": 2027,
+    "quarterlyReviewDue": "2026-12-15",
+    "status": "partially-current"
+  },
+  "facts": {
+    "collegeCount": {
+      "value": 18,
+      "display": "18",
+      "unit": "二级学院",
+      "status": "verified",
+      "lastVerified": "2026-12-09",
+      "source": "https://www.zcst.edu.cn/xxjj/list.htm"
+    },
+    "majorCount": {
+      "value": 71,
+      "display": "71",
+      "unit": "本科专业",
+      "status": "verified",
+      "lastVerified": "2026-12-09",
+      "source": "https://www.zcst.edu.cn/xxjj/list.htm"
+    },
+    "disciplineCount": {
+      "value": 9,
+      "display": "9",
+      "unit": "大学科门类",
+      "status": "verified",
+      "lastVerified": "2026-12-09",
+      "source": "https://www.zcst.edu.cn/xxjj/list.htm"
+    },
+    "campusArea": {
+      "value": 2421,
+      "display": "2421",
+      "unit": "亩校园",
+      "status": "review-due",
+      "lastVerified": "2026-09-30",
+      "source": "https://www.zcst.edu.cn/xxjj/list.htm",
+      "note": "沿用 2026.09 口径，当前简介页未见该数字，需下次核查"
+    },
+    "studentCount": {
+      "value": 31000,
+      "display": "31,000+",
+      "unit": "在校本科生",
+      "status": "verified",
+      "lastVerified": "2026-12-09",
+      "source": "https://www.zcst.edu.cn/xxjj/list.htm"
+    }
+  },
+  "sourcePolicy": {
+    "officialHostSuffixes": [
+      "zcst.edu.cn",
+      "xszz.edu.cn"
+    ],
+    "experientialAnswerIds": [
+      "academic-help",
+      "campus-access",
+      "campus-distance",
+      "campus-services",
+      "commute",
+      "computer-policy",
+      "dormitory-access",
+      "express",
+      "express-early",
+      "failed-course",
+      "fallback",
+      "health-support",
+      "makeup-failed",
+      "military-phone",
+      "student-file",
+      "takeout"
+    ],
+    "mixedAnswerIds": [
+      "military-prep"
+    ]
+  }
+}
