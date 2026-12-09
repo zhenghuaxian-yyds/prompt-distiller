@@ -34,13 +34,23 @@
 - 扩充天气、创办时间、地址、数值统计和校园服务的同义问法
 - 为教务、校园服务、医疗、交通和资助类问题增加按主题的可靠查询路径
 
+## 校园知识库扩展
+
+- 新增 `programs-knowledge.json`，收录 15 个招生学院、70 个现有专业的公开介绍摘要
+- 专业问答覆盖学院归属、学制、学位、毕业学分、专业定位、核心课程、特色与就业方向
+- 支持按学院查询专业，例如“计算机学院有哪些专业”
+- 康复治疗学计划于 2027 年 9 月招生，公开汇总暂未提供完整专业介绍
+- 新增教育教学设施、校园基础设施数量、图书馆馆藏和设备总值等本地问答
+- 新增学籍信息修改材料与办理流程，并明确 2026 年 3 月通知已经过期
+- 专业介绍与培养方案的边界会在回答中说明，完整课程进程仍指向教务处当年文件
+
 ## DeepSeek 接入
 
-- DeepSeek API 通过 Cloudflare Worker 代理调用，API Key 不进入 GitHub Pages 前端
-- Worker 地址：`https://ji-xiaozhu-deepseek.zhenghuaxian2026.workers.dev/`
+- DeepSeek API 通过腾讯云 SCF 代理调用，API Key 只保存在腾讯云加密环境变量中
+- 当前函数 URL：`https://1555463443-jgx4vppjq1.ap-guangzhou.tencentscf.com`
 - 本地事实优先，未命中时才请求 DeepSeek，减少校园数字和政策被模型改写的风险
 - DeepSeek 回答会标记为“补充回答”，重要政策仍提示核对学校官方信息
-- Worker 源码见 `deepseek-worker.js` 与 `wrangler.toml`
+- 腾讯云代理源码见 `tencent-scf/index.js`，原 Cloudflare Worker 仅作备份
 
 ## 本地命中门槛修正
 
@@ -117,6 +127,7 @@
 - `ai-config.js`：DeepSeek 代理地址配置
 - `app.js`：校园知识库、日常对话、天气和语音输入逻辑
 - `knowledge-meta.json`：关键事实、核验日期、来源和来源分级策略
+- `programs-knowledge.json`：70 个现有专业的公开介绍结构化摘要
 - `CONTENT-AUDIT.md`：季度内容核查清单
 - `deepseek-worker.js`、`wrangler.toml`：Cloudflare Worker 代理源码
 - `zcst-crest-white.png`、`zcst-logo-white.png`：学校官网校徽与校名组合素材

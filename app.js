@@ -60,6 +60,7 @@
   };
   let sourcePolicy = DEFAULT_SOURCE_POLICY;
   let loadedKnowledgeMeta = null;
+  let loadedProgramKnowledge = null;
   let aiRequestTimes = [];
   let aiFailureReason = "";
   let lastWeatherCity = "珠海";
@@ -457,6 +458,44 @@
       followups: ["学校有哪些社团？", "校园生活怎么样？", "学校有几个食堂？"]
     },
     {
+      id: "teaching-facilities",
+      test: /教学设施|实训中心|实验实训|集成电路人才培养基地|天然产物提取实验室|气相色谱|液相色谱|机器人产业学院实验室|航空动力装置实验室|航空飞行专修室|重点实验室/,
+      title: "教育教学设施",
+      body: `<p>学校围绕信息技术、集成电路、智能制造、生物医药和航空等方向建设实践教学平台。本次资料可确认的代表性设施包括：</p><ul><li>广东省集成电路人才培养基地：面向集成电路设计、制造与测试开展实践教学。</li><li>天然产物提取、气相色谱和高效液相色谱实验室：支撑化学、药学、食品等专业的实验教学与科研检测。</li><li>机器人产业学院实验室：配备工业机器人、自动化产线和工控设备，服务机器人工程、自动化等专业。</li><li>航空动力装置实验室与航空飞行专修室：用于航空动力结构认知、飞行原理和航空文化体验。</li></ul><p>具体开放时间、预约方式和可使用对象以学院或实验室当期安排为准。</p>`,
+      source: "珠海科技学院《教育教学设施介绍》公开资料整理 · 2026-12",
+      sourceKind: "compiled",
+      links: [
+        ["专业介绍", official.majors],
+        ["官网检索“教育教学设施”", getOfficialSearchUrl("教育教学设施")]
+      ],
+      followups: ["集成电路人才培养基地是什么？", "机器人工程专业学什么？", "学校的实验条件怎么样？"]
+    },
+    {
+      id: "campus-infrastructure",
+      test: /教学科研仪器|设备总值|(?:多少栋|几栋|多少座).*(?:教学楼|实验楼|宿舍楼)|(?:教学楼|实验楼|宿舍楼).*(?:几栋|多少栋|多少座)|教师公寓|国学院/,
+      title: "校园基础设施",
+      body: `<p>根据校方公开基础设施介绍，学校教学科研仪器设备总价值 <mark>{{fact:equipmentValueYuan}}元</mark>，共有教学楼 {{fact:teachingBuildings}} 栋、实验楼 {{fact:labBuildings}} 栋、宿舍楼 {{fact:dormBuildings}} 栋、教师公寓 {{fact:teacherApartments}} 栋。</p><ul><li>图书馆建筑面积 {{fact:libraryAreaSqm}}平方米，馆藏图书 {{fact:bookCount}}册。</li><li>食堂为两大食堂、8 个饭厅，其中包含教工餐厅。</li><li>国学院园区规划用地约 9.6 万平方米，总建筑面积约 4.8 万平方米，主要包含学术交流中心、专家楼、国学院教学楼、健康学院教学楼及教师办公楼。</li></ul><p>设施数量是大口径统计，具体楼栋用途和开放范围以校园现场及管理部门通知为准。</p>`,
+      source: "珠海科技学院《校园基础设施建设完善，全面提升文化品味》资料整理",
+      sourceKind: "compiled",
+      links: [
+        ["学校简介", official.intro],
+        ["校园风光", official.campus]
+      ],
+      followups: ["学校图书馆有多大？", "学校有几个食堂？", "校园里有哪些教学设施？"]
+    },
+    {
+      id: "student-info-change",
+      test: /学籍.*(修改|变更|更正)|(修改|变更|更正).*(学籍|姓名|身份证)|改姓名|改身份证/,
+      title: "学籍基本信息修改",
+      body: `<p>学籍信息修改适用于学生在校期间经公安部门变更身份信息后，导致身份信息与学籍信息不一致的情况。办理时先填写《广东省普通、成人高等教育本专科在校生信息修改申请表》。</p><ul><li><strong>修改姓名：</strong>提供户口簿及身份证。</li><li><strong>修改身份证号码：</strong>提供户口簿、身份证及户口所在地公安机关证明；涉及出生日期变更的，还需医学出生证明。</li><li><strong>移居港澳：</strong>提供户籍注销证明、港澳居民来往内地通行证和港澳居民身份证，身份证号码统一改为通行证号。</li></ul><p>材料通常由二级学院汇总审核后交教务处。现有通知对应 2025-2026 学年第二学期，截止日期为 2026 年 3 月 12 日 16:00，现已过期；新学期办理时间请以教务处新通知为准。涉嫌弄虚作假的不予受理。</p>`,
+      source: "珠海科技学院教务处校教字〔2026〕8 号通知（2025-2026 学年第二学期）",
+      sourceKind: "notice",
+      links: [
+        ["官网检索教务通知", official.jwc]
+      ],
+      followups: ["学籍信息修改需要什么材料？", "学籍信息修改去哪里办理？", "转专业有什么要求？"]
+    },
+    {
       id: "military-phone",
       test: /军训.*(手机|电子产品)|(手机|电子产品).*军训/,
       title: "军训期间手机使用",
@@ -644,8 +683,8 @@
       id: "library",
       test: /图书馆|藏书|馆藏|自习.*哪里|书.*多不多/,
       title: "图书馆",
-      body: `<p>学校图书馆建筑面积 5 万余平方米，馆藏文献资源超过 <strong>351 万册</strong>，是校园学习与自习的主要场所之一。</p>`,
-      source: "珠海科技学院官网《学校简介》",
+      body: `<p>学校图书馆建筑面积 {{fact:libraryAreaSqm}}平方米，馆藏文献资源超过 <strong>{{fact:bookCount}}册</strong>，是校园学习与自习的主要场所之一。</p>`,
+      source: "珠海科技学院官网《学校简介》与校园基础设施公开资料",
       links: [["学校简介", official.intro], ["校园风光", official.campus]],
       followups: ["学校有几个食堂？", "校园学习氛围怎么样？", "学校面积多大？"]
     },
@@ -1350,6 +1389,29 @@
     return div.innerHTML;
   }
 
+  function clipKnowledgeText(value, limit) {
+    const text = String(value || "").trim();
+    if (text.length <= limit) return text;
+    const candidate = text.slice(0, limit);
+    const sentenceBreak = Math.max(
+      candidate.lastIndexOf("。"),
+      candidate.lastIndexOf("；"),
+      candidate.lastIndexOf("！"),
+      candidate.lastIndexOf("？")
+    );
+    if (sentenceBreak >= limit * 0.4) {
+      return candidate.slice(0, sentenceBreak + 1);
+    }
+    const clauseBreak = Math.max(
+      candidate.lastIndexOf("，"),
+      candidate.lastIndexOf("、")
+    );
+    if (clauseBreak >= limit * 0.55) {
+      return candidate.slice(0, clauseBreak + 1);
+    }
+    return `${candidate.trimEnd()}……`;
+  }
+
   function normalize(value) {
     return String(value || "")
       .toLowerCase()
@@ -1440,6 +1502,26 @@
     }
   }
 
+  async function loadProgramKnowledge() {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 3000);
+    try {
+      const response = await fetch("./programs-knowledge.json", {
+        cache: "no-store",
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(`Program knowledge request failed: ${response.status}`);
+      const data = await response.json();
+      if (data?.schemaVersion === 1 && Array.isArray(data.programs)) {
+        loadedProgramKnowledge = data;
+      }
+    } catch {
+      // Program detail matching is optional; DeepSeek and the original static answers remain available.
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
   function resolveKnowledgeTokens(value) {
     return String(value || "").replace(/\{\{([a-zA-Z0-9:_-]+)\}\}/g, (_, token) => {
       if (token.startsWith("fact:")) {
@@ -1477,6 +1559,97 @@
     return rule.test.test(text)
       && (!rule.core || rule.core.test(text))
       && (!rule.reject || !rule.reject.test(text));
+  }
+
+  function getProgramAnswer(text) {
+    const programs = loadedProgramKnowledge?.programs;
+    if (!Array.isArray(programs) || !programs.length) return null;
+
+    if (/哪些专业|专业有哪些|有什么专业|开设.*专业/.test(text)) {
+      const colleges = [...new Set(programs.map((program) => program.college))];
+      const college = colleges
+        .sort((a, b) => normalize(b).length - normalize(a).length)
+        .find((name) => text.includes(normalize(name)));
+      if (college) {
+        const collegePrograms = programs.filter((program) => program.college === college);
+        const names = collegePrograms.map((program) => program.name);
+        const collegeIndex = colleges.indexOf(college);
+        return answer(
+          `college-programs-${collegeIndex}`,
+          `${college}专业`,
+          `<p>${escapeHtml(college)}当前公开专业介绍共整理 <mark>${names.length} 个专业</mark>：${names.map(escapeHtml).join("、")}。</p><p>专业名称相同不代表课程和方向完全相同，建议继续指定专业名查看定位、课程和就业方向。</p>`,
+          "珠海科技学院官网“专业介绍”公开页面汇总 · 2026-12 整理",
+          {
+            sourceKind: "compiled",
+            links: [
+              ["全部专业", official.majors],
+              [`官网检索“${college}”`, getOfficialSearchUrl(college)]
+            ],
+            followups: names.slice(0, 3).map((name) => `${name}专业学什么？`)
+          }
+        );
+      }
+    }
+
+    const asksProgramProfile = /专业|学什么|学哪些|课程|培养|学分|学位|学制|特色|就业|前景|方向|怎么样|好吗|介绍|值得/.test(text);
+    if (!asksProgramProfile || /四级|六级|英语考试|等级考试/.test(text)) return null;
+
+    let matchedProgram = null;
+    let matchedLength = 0;
+    programs.forEach((program) => {
+      const aliases = [normalize(program.name)];
+      if (program.name.endsWith("学") && program.name.length > 2) {
+        aliases.push(normalize(program.name.slice(0, -1)));
+      }
+      aliases.forEach((alias) => {
+        if (alias && text.includes(alias) && alias.length > matchedLength) {
+          matchedProgram = program;
+          matchedLength = alias.length;
+        }
+      });
+    });
+
+    if (!matchedProgram) return null;
+
+    const facts = [
+      matchedProgram.college ? `隶属${matchedProgram.college}` : "",
+      matchedProgram.duration ? `基本学制 ${matchedProgram.duration}` : "",
+      matchedProgram.degree ? `授予${matchedProgram.degree}` : "",
+      matchedProgram.credits ? `毕业学分约 ${matchedProgram.credits} 学分` : ""
+    ].filter(Boolean).join("，");
+    const positioning = clipKnowledgeText(matchedProgram.positioning, 300);
+    const coreCourses = clipKnowledgeText(
+      String(matchedProgram.coreCourses || "").replace(/^[·•\s]+/, ""),
+      280
+    );
+    const feature = clipKnowledgeText(
+      String(matchedProgram.features?.[0] || "").replace(/^[·•\s]+/, ""),
+      190
+    );
+    const career = clipKnowledgeText(
+      String(matchedProgram.career || "").replace(/^[·•\s]+/, ""),
+      220
+    );
+    const careerAddsDetail = career && !positioning.includes(career.slice(0, 60));
+
+    return answer(
+      matchedProgram.id,
+      `${matchedProgram.name}专业`,
+      `<p><strong>${escapeHtml(matchedProgram.name)}</strong>${facts ? `，${escapeHtml(facts)}` : ""}。</p>${positioning ? `<p><strong>专业定位：</strong>${escapeHtml(positioning)}</p>` : ""}${coreCourses ? `<p><strong>核心课程：</strong>${escapeHtml(coreCourses)}</p>` : ""}${feature ? `<p><strong>专业特色：</strong>${escapeHtml(feature)}</p>` : ""}${careerAddsDetail ? `<p><strong>就业方向：</strong>${escapeHtml(career)}</p>` : ""}<p>公开专业介绍适合用来判断学习方向；完整教学进程、每学期课程和毕业要求，以教务处当年发布的本专业培养方案为准。</p>`,
+      "珠海科技学院官网“专业介绍”公开页面汇总 · 2026-12 整理",
+      {
+        sourceKind: "compiled",
+        links: [
+          ["专业介绍", official.majors],
+          [`官网检索“${matchedProgram.name}”`, getOfficialSearchUrl(matchedProgram.name)]
+        ],
+        followups: [
+          `${matchedProgram.name}专业就业方向怎么样？`,
+          `${matchedProgram.name}专业核心课程有哪些？`,
+          "转专业有什么要求？"
+        ]
+      }
+    );
   }
 
   function findStaticAnswer(question) {
@@ -1550,7 +1723,9 @@
       const explicitLabels = {
         ai: "AI 整理 · 需核对",
         realtime: "实时数据",
-        assistant: "助手回应"
+        assistant: "助手回应",
+        compiled: "校方公开资料整理",
+        notice: "校方通知资料"
       };
       return {
         kind: explicitKind,
@@ -2149,6 +2324,9 @@
     const quickFact = getQuickFactAnswer(text);
     if (quickFact) return quickFact;
 
+    const programAnswer = getProgramAnswer(text);
+    if (programAnswer) return programAnswer;
+
     const topicFallback = getTopicFallbackAnswer(text);
     if (topicFallback) return topicFallback;
 
@@ -2670,7 +2848,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=trust6", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=kb1", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
@@ -2691,7 +2869,7 @@
   });
   initializeVoiceInput();
   adjustTextarea();
-  loadKnowledgeMeta().finally(() => {
+  Promise.all([loadKnowledgeMeta(), loadProgramKnowledge()]).finally(() => {
     restoreHistory().catch(() => setIntroVisible(true));
   });
   if (window.matchMedia("(min-width: 821px)").matches) {

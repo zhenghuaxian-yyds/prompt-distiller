@@ -923,6 +923,20 @@ body {
   background: rgba(218, 243, 249, 0.9);
 }
 
+.answer-source--compiled::before {
+  content: "校方公开资料整理";
+  color: #315c65;
+  border-color: rgba(49, 92, 101, 0.2);
+  background: rgba(224, 243, 242, 0.9);
+}
+
+.answer-source--notice::before {
+  content: "校方通知资料";
+  color: #754212;
+  border-color: rgba(117, 66, 18, 0.2);
+  background: rgba(255, 239, 211, 0.9);
+}
+
 .answer-source--assistant::before,
 .answer-source--general::before {
   color: #76505b;

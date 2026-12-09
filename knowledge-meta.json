@@ -52,6 +52,62 @@
       "lastVerified": "2026-12-09",
       "source": "https://www.zcst.edu.cn/xxjj/list.htm"
     },
+    "equipmentValueYuan": {
+      "value": 254000000,
+      "display": "2.54 亿",
+      "unit": "教学科研仪器设备总值",
+      "status": "source-document",
+      "lastVerified": "2026-12-09",
+      "source": "珠海科技学院校园基础设施建设公开介绍"
+    },
+    "teachingBuildings": {
+      "value": 7,
+      "display": "7",
+      "unit": "教学楼",
+      "status": "source-document",
+      "lastVerified": "2026-12-09",
+      "source": "珠海科技学院校园基础设施建设公开介绍"
+    },
+    "labBuildings": {
+      "value": 2,
+      "display": "2",
+      "unit": "实验楼",
+      "status": "source-document",
+      "lastVerified": "2026-12-09",
+      "source": "珠海科技学院校园基础设施建设公开介绍"
+    },
+    "dormBuildings": {
+      "value": 42,
+      "display": "42",
+      "unit": "宿舍楼",
+      "status": "source-document",
+      "lastVerified": "2026-12-09",
+      "source": "珠海科技学院校园基础设施建设公开介绍"
+    },
+    "teacherApartments": {
+      "value": 12,
+      "display": "12",
+      "unit": "教师公寓",
+      "status": "source-document",
+      "lastVerified": "2026-12-09",
+      "source": "珠海科技学院校园基础设施建设公开介绍"
+    },
+    "libraryAreaSqm": {
+      "value": 50000,
+      "display": "5 万余",
+      "unit": "平方米",
+      "status": "source-document",
+      "lastVerified": "2026-12-09",
+      "source": "珠海科技学院校园基础设施建设公开介绍"
+    },
+    "bookCount": {
+      "value": 3510000,
+      "display": "351 万余",
+      "unit": "馆藏图书",
+      "status": "source-document",
+      "lastVerified": "2026-12-09",
+      "source": "珠海科技学院校园基础设施与图书馆公开介绍"
+    },
     "facultySecondProfessors": {
       "value": 18,
       "display": "18",
@@ -201,5 +257,24 @@
     "mixedAnswerIds": [
       "military-prep"
     ]
+  },
+  "knowledgeCollections": {
+    "programs": {
+      "recordCount": 70,
+      "declaredMajorCount": 71,
+      "updatedAt": "2026-12-09",
+      "source": "珠海科技学院官网专业介绍公开页面汇总"
+    },
+    "teachingFacilities": {
+      "recordCount": 7,
+      "updatedAt": "2026-12-09",
+      "source": "珠海科技学院教育教学设施公开资料"
+    },
+    "studentInfoChange": {
+      "noticeSemester": "2025-2026 学年第二学期",
+      "deadline": "2026-03-12 16:00",
+      "status": "historical",
+      "source": "珠海科技学院教务处校教字〔2026〕8 号"
+    }
   }
 }
