@@ -2394,16 +2394,20 @@
 
   function scrollToLatest(behavior = "smooth", anchor = null) {
     requestAnimationFrame(() => {
-      const isLongAnchor = anchor instanceof HTMLElement
-        && anchor.offsetHeight > chatScroll.clientHeight * 0.68;
-      if (isLongAnchor) {
+      const alignLongAnswer = () => {
         const containerTop = chatScroll.getBoundingClientRect().top;
         const anchorTop = anchor.getBoundingClientRect().top;
         const target = chatScroll.scrollTop + anchorTop - containerTop - 14;
         chatScroll.scrollTo({
           top: Math.max(0, target),
-          behavior: reduceMotion ? "auto" : behavior
+          behavior: "auto"
         });
+      };
+      const isLongAnchor = anchor instanceof HTMLElement
+        && anchor.offsetHeight > chatScroll.clientHeight * 0.68;
+      if (isLongAnchor) {
+        alignLongAnswer();
+        window.setTimeout(alignLongAnswer, 120);
         return;
       }
       chatScroll.scrollTo({
@@ -2890,7 +2894,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit1", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit2", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
