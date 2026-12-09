@@ -688,6 +688,7 @@ a {
   flex: 1;
   overflow-x: hidden;
   overflow-y: auto;
+  scroll-padding-top: 14px;
   scrollbar-gutter: stable;
   overscroll-behavior: contain;
   scrollbar-color: rgba(16, 42, 43, 0.18) transparent;
@@ -715,6 +716,7 @@ a {
   align-items: flex-start;
   gap: 12px;
   margin: 0 0 22px;
+  scroll-margin-top: 14px;
   animation: messageIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
