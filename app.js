@@ -13,6 +13,7 @@
   const randomQuestionButton = document.querySelector("#randomQuestionButton");
   const voiceButton = document.querySelector("#voiceButton");
   const assistantStatus = document.querySelector("#assistantStatus");
+  const mobileAssistantStatus = document.querySelector("#mobileAssistantStatus");
   const toast = document.querySelector("#toast");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const STORAGE_KEY = "ji-xiaozhu-campus-assistant-v3";
@@ -78,6 +79,11 @@
   }
   if (assistantStatus && aiEnabled) {
     assistantStatus.textContent = "校园问答 · DeepSeek 补充回答 · 在线";
+  }
+  if (mobileAssistantStatus) {
+    mobileAssistantStatus.textContent = aiEnabled
+      ? "珠海科技学院 · 在线"
+      : "珠海科技学院 · 本地资料";
   }
 
   const CITY_COORDS = {
@@ -466,7 +472,8 @@
       sourceKind: "compiled",
       links: [
         ["专业介绍", official.majors],
-        ["官网检索“教育教学设施”", getOfficialSearchUrl("教育教学设施")]
+        ["官网检索“教育教学设施”", getOfficialSearchUrl("教育教学设施")],
+        ["查看来源条款", "./sources.html#facilities"]
       ],
       followups: ["集成电路人才培养基地是什么？", "机器人工程专业学什么？", "学校的实验条件怎么样？"]
     },
@@ -479,7 +486,8 @@
       sourceKind: "compiled",
       links: [
         ["学校简介", official.intro],
-        ["校园风光", official.campus]
+        ["校园风光", official.campus],
+        ["查看来源条款", "./sources.html#infrastructure"]
       ],
       followups: ["学校图书馆有多大？", "学校有几个食堂？", "校园里有哪些教学设施？"]
     },
@@ -491,7 +499,8 @@
       source: "珠海科技学院教务处校教字〔2026〕8 号通知（2025-2026 学年第二学期）",
       sourceKind: "notice",
       links: [
-        ["官网检索教务通知", official.jwc]
+        ["官网检索教务通知", official.jwc],
+        ["查看来源条款", "./sources.html#student-info"]
       ],
       followups: ["学籍信息修改需要什么材料？", "学籍信息修改去哪里办理？", "转专业有什么要求？"]
     },
@@ -667,7 +676,10 @@
       title: "学校食堂",
       body: `<p>学校共有<strong>两大食堂、8 个饭厅</strong>，其中包含教工餐厅，日常餐饮选择比较丰富。</p>`,
       source: "珠海科技学院官网《学校简介》",
-      links: [["学校简介", official.intro]],
+      links: [
+        ["学校简介", official.intro],
+        ["查看来源条款", "./sources.html#infrastructure"]
+      ],
       followups: ["宿舍几人间？", "校园生活怎么样？", "学校有多少栋宿舍楼？"]
     },
     {
@@ -685,7 +697,11 @@
       title: "图书馆",
       body: `<p>学校图书馆建筑面积 {{fact:libraryAreaSqm}}平方米，馆藏文献资源超过 <strong>{{fact:bookCount}}册</strong>，是校园学习与自习的主要场所之一。</p>`,
       source: "珠海科技学院官网《学校简介》与校园基础设施公开资料",
-      links: [["学校简介", official.intro], ["校园风光", official.campus]],
+      links: [
+        ["学校简介", official.intro],
+        ["校园风光", official.campus],
+        ["查看来源条款", "./sources.html#infrastructure"]
+      ],
       followups: ["学校有几个食堂？", "校园学习氛围怎么样？", "学校面积多大？"]
     },
     {
@@ -1464,12 +1480,13 @@
       ? `季度复核已到期 · 招生 ${status.admissionsCycle || "当年"} 口径`
       : `概况 ${formatDataDate(status.profileRevalidatedAt)} 复核 · 招生 ${status.admissionsCycle || "当年"} 口径`;
     const nextApplicantCycle = status.nextAdmissionsCycle || "下一届";
-    const noteText = [
-      `资料状态：${statusText}`,
-      `${nextApplicantCycle} 届请核对当年招生通知`,
+    const noteItems = [
+      `概况 ${formatDataDate(status.profileRevalidatedAt || "未记录")} 复核`,
+      `招生 ${status.admissionsCycle || "当年"} 口径`,
+      `${nextApplicantCycle} 届核对当年通知`,
       areaReview ? "2421 亩待复核" : "",
       "非官方学习工具"
-    ].filter(Boolean).join(" · ");
+    ].filter(Boolean);
 
     const brandStatus = document.querySelector("#dataFreshnessStatus");
     if (brandStatus) {
@@ -1477,7 +1494,11 @@
       brandStatus.dataset.status = reviewOverdue ? "overdue" : status.status || "unknown";
     }
     const dataNote = document.querySelector("#dataFreshnessNote");
-    if (dataNote) dataNote.textContent = noteText;
+    if (dataNote) {
+      dataNote.innerHTML = noteItems
+        .map((item) => `<span>${escapeHtml(item)}</span>`)
+        .join("");
+    }
     const aboutFreshness = document.querySelector("#aboutDataFreshness");
     if (aboutFreshness) {
       aboutFreshness.textContent =
@@ -1583,7 +1604,8 @@
             sourceKind: "compiled",
             links: [
               ["全部专业", official.majors],
-              [`官网检索“${college}”`, getOfficialSearchUrl(college)]
+              [`官网检索“${college}”`, getOfficialSearchUrl(college)],
+              ["引用范围", "./sources.html#programs"]
             ],
             followups: names.slice(0, 3).map((name) => `${name}专业学什么？`)
           }
@@ -1641,7 +1663,8 @@
         sourceKind: "compiled",
         links: [
           ["专业介绍", official.majors],
-          [`官网检索“${matchedProgram.name}”`, getOfficialSearchUrl(matchedProgram.name)]
+          [`官网检索“${matchedProgram.name}”`, getOfficialSearchUrl(matchedProgram.name)],
+          ["引用范围", "./sources.html#programs"]
         ],
         followups: [
           `${matchedProgram.name}专业就业方向怎么样？`,
@@ -2248,10 +2271,16 @@
   }
 
   function setAssistantAiAvailability(available) {
-    if (!assistantStatus) return;
-    assistantStatus.textContent = available
-      ? "校园问答 · DeepSeek 补充回答 · 在线"
-      : "校园问答 · 本地资料可用";
+    if (assistantStatus) {
+      assistantStatus.textContent = available
+        ? "校园问答 · DeepSeek 补充回答 · 在线"
+        : "校园问答 · 本地资料可用";
+    }
+    if (mobileAssistantStatus) {
+      mobileAssistantStatus.textContent = available
+        ? "珠海科技学院 · 在线"
+        : "珠海科技学院 · 本地资料";
+    }
   }
 
   async function getDeepSeekAnswer(question, context = []) {
@@ -2304,7 +2333,7 @@
           : "DeepSeek 生成 · 重要政策请核对学校官方信息",
         {
           links: references,
-          followups: ["换个说法再问一次", "学校地址是什么？", "你能做什么？"],
+          followups: ["再讲简单一点", "学校地址是什么？", "你能做什么？"],
           sourceKind: "ai"
         }
       );
@@ -2363,8 +2392,20 @@
     return staticAnswer;
   }
 
-  function scrollToLatest(behavior = "smooth") {
+  function scrollToLatest(behavior = "smooth", anchor = null) {
     requestAnimationFrame(() => {
+      const isLongAnchor = anchor instanceof HTMLElement
+        && anchor.offsetHeight > chatScroll.clientHeight * 0.68;
+      if (isLongAnchor) {
+        const containerTop = chatScroll.getBoundingClientRect().top;
+        const anchorTop = anchor.getBoundingClientRect().top;
+        const target = chatScroll.scrollTop + anchorTop - containerTop - 14;
+        chatScroll.scrollTo({
+          top: Math.max(0, target),
+          behavior: reduceMotion ? "auto" : behavior
+        });
+        return;
+      }
       chatScroll.scrollTo({
         top: chatScroll.scrollHeight,
         behavior: reduceMotion ? "auto" : behavior
@@ -2495,13 +2536,14 @@
       if (!Array.isArray(history) || !history.length) return;
 
       setIntroVisible(false);
+      let lastAnswer = null;
       for (const item of history.slice(-4)) {
         if (!item || typeof item.question !== "string") continue;
         const context = getConversationContext();
         createUserMessage(item.question);
-        createAssistantMessage(await findAnswer(item.question, context));
+        lastAnswer = createAssistantMessage(await findAnswer(item.question, context));
       }
-      scrollToLatest("auto");
+      scrollToLatest("auto", lastAnswer);
     } catch {
       setIntroVisible(true);
     }
@@ -2737,10 +2779,10 @@
 
     await new Promise((resolve) => window.setTimeout(resolve, delay));
     typing.remove();
-    createAssistantMessage(answer);
+    const answerMessage = createAssistantMessage(answer);
     saveHistory(trimmed, answer.id);
     setBusy(false);
-    scrollToLatest();
+    scrollToLatest("smooth", answerMessage);
   }
 
   function clearConversation() {
@@ -2848,7 +2890,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=kb1", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit1", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.

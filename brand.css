@@ -720,7 +720,7 @@ body {
 .composer-meta button,
 .ai-note,
 .toast {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -728,13 +728,14 @@ body {
 .suggestion-heading span,
 .suggestion-icon,
 .brand-lockup small,
+.avatar,
 .eyebrow,
 .brand-footer,
 .orbit-caption,
 .orbit-caption strong small,
 .scene-label small,
 .official-signature span {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .daily-prompts button,
@@ -751,6 +752,26 @@ body {
 
 .suggestion-card strong {
   font-size: 14px;
+}
+
+.ai-note {
+  display: flex;
+  width: min(460px, 100%);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 0;
+  color: #8f737b;
+}
+
+.ai-note span {
+  white-space: nowrap;
+}
+
+.ai-note span + span::before {
+  content: "·";
+  margin: 0 7px;
+  color: rgba(143, 115, 123, 0.55);
 }
 
 .brand-footer {
@@ -979,12 +1000,13 @@ body {
     align-items: center;
     gap: 6px;
     color: #8b5362;
-    font-size: 11px;
+    font-size: 12px;
   }
 
-  .mobile-brand-tagline > span {
+  .mobile-brand-tagline > i {
     width: 5px;
     height: 5px;
+    flex: 0 0 auto;
     border-radius: 50%;
     background: var(--official-pink);
     box-shadow: 0 0 0 3px rgba(234, 45, 87, 0.1);
@@ -1009,4 +1031,34 @@ body {
   .orbit-stage {
     width: min(220px, 62%);
   }
+}
+
+/* Final text-size floor for labels and supporting information. */
+.brand-lockup small,
+.eyebrow,
+.brand-footer,
+.chat-identity p,
+.message-meta strong,
+.message-meta span,
+.welcome-highlights,
+.daily-prompts > span,
+.suggestion-heading span,
+.suggestion-icon,
+.suggestion-card small,
+.orbit-summary__item > span,
+.orbit-summary__item strong small,
+.orbit-fact-chips small,
+.orbit-symbols,
+.answer-source,
+.answer-links a,
+.followup-button,
+.message-tool,
+.composer-meta,
+.composer-meta button,
+.ai-note,
+.service-notice,
+.dialog-grid strong,
+.dialog-grid span,
+.toast {
+  font-size: 12px;
 }

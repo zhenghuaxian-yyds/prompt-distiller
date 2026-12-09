@@ -23,8 +23,8 @@
   <link rel="manifest" href="./assistant.webmanifest?v=iteration14">
   <link rel="icon" href="./favicon-32.png?v=iteration14" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=iteration14" sizes="180x180">
-  <link rel="stylesheet" href="./styles.css?v=iteration14">
-  <link rel="stylesheet" href="./brand.css?v=kb1">
+  <link rel="stylesheet" href="./styles.css?v=audit1">
+  <link rel="stylesheet" href="./brand.css?v=audit1">
 </head>
 <body>
   <div class="page-glow page-glow--one" aria-hidden="true"></div>
@@ -112,7 +112,7 @@
           <div>
             <h2>吉小珠</h2>
             <p><span class="status-dot"></span><span id="assistantStatus">校园问答 · 日常聊天 · 在线</span></p>
-            <p class="mobile-brand-tagline"><span></span>珠海科技学院 · 校园问答助手</p>
+            <p class="mobile-brand-tagline"><i aria-hidden="true"></i><span id="mobileAssistantStatus">珠海科技学院 · 在线</span></p>
           </div>
         </div>
         <div class="header-actions">
@@ -129,6 +129,51 @@
           </button>
         </div>
       </header>
+
+      <div class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <label class="sr-only" for="questionInput">输入你的问题</label>
+          <textarea
+            id="questionInput"
+            name="question"
+            rows="1"
+            maxlength="240"
+            placeholder="问珠科，或聊天气、日期"
+            autocomplete="off"
+            enterkeyhint="send"
+            aria-describedby="inputHint"
+          ></textarea>
+          <button
+            class="voice-button"
+            id="voiceButton"
+            type="button"
+            aria-label="语音输入"
+            title="语音转文字（完成后可修改）"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="12" rx="4"/>
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>
+            </svg>
+            <span class="voice-pulse" aria-hidden="true"></span>
+          </button>
+          <button class="send-button" id="sendButton" type="submit" aria-label="发送问题" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h13M13 6l6 6-6 6"/>
+            </svg>
+          </button>
+        </form>
+        <div class="composer-meta" id="inputHint">
+          <span>Enter 发送 <i></i> 语音转文字后，确认再发送</span>
+          <button type="button" id="randomQuestionButton" title="随机填入一个推荐问题">随机推荐 <span aria-hidden="true">✦</span></button>
+        </div>
+        <p class="ai-note" id="dataFreshnessNote">
+          <span>概况 2026.12.09 复核</span>
+          <span>招生 2026 口径</span>
+          <span>2027 届核对当年通知</span>
+          <span>2421 亩待复核</span>
+          <span>非官方学习工具</span>
+        </p>
+      </div>
 
       <div class="chat-scroll" id="chatScroll">
         <div class="conversation" id="messages" role="log" aria-live="polite" aria-relevant="additions">
@@ -211,44 +256,6 @@
         </div>
       </div>
 
-      <div class="composer-wrap">
-        <form class="composer" id="chatForm">
-          <label class="sr-only" for="questionInput">输入你的问题</label>
-          <textarea
-            id="questionInput"
-            name="question"
-            rows="1"
-            maxlength="240"
-            placeholder="问珠科，或聊天气、日期"
-            autocomplete="off"
-            enterkeyhint="send"
-            aria-describedby="inputHint"
-          ></textarea>
-          <button
-            class="voice-button"
-            id="voiceButton"
-            type="button"
-            aria-label="语音输入"
-            title="语音转文字（完成后可修改）"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="8" y="3" width="8" height="12" rx="4"/>
-              <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>
-            </svg>
-            <span class="voice-pulse" aria-hidden="true"></span>
-          </button>
-          <button class="send-button" id="sendButton" type="submit" aria-label="发送问题" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12h13M13 6l6 6-6 6"/>
-            </svg>
-          </button>
-        </form>
-        <div class="composer-meta" id="inputHint">
-          <span>Enter 发送 <i></i> 语音转文字后，确认再发送</span>
-          <button type="button" id="randomQuestionButton">换个问题 <span aria-hidden="true">✦</span></button>
-        </div>
-        <p class="ai-note" id="dataFreshnessNote">上次已知资料状态：概况 2026.12.09 复核 · 招生 2026 口径 · 2027 届请核对当年招生通知 · 2421 亩待复核 · 非官方学习工具</p>
-      </div>
     </section>
   </main>
 
@@ -266,7 +273,7 @@
     </div>
     <div class="dialog-actions">
       <a href="https://www.zcst.edu.cn/" target="_blank" rel="noreferrer">学校官网 ↗</a>
-      <a href="https://www.zcst.edu.cn/xxbs/list.htm" target="_blank" rel="noreferrer">学校标识 ↗</a>
+      <a href="./sources.html" target="_blank" rel="noreferrer">资料与引用 ↗</a>
       <a href="./CONTENT-AUDIT.md" target="_blank" rel="noreferrer">季度核查清单 ↗</a>
     </div>
   </dialog>
@@ -274,6 +281,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./ai-config.js?v=scf1" defer></script>
-  <script src="./app.js?v=kb1" defer></script>
+  <script src="./app.js?v=audit1" defer></script>
 </body>
 </html>

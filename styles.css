@@ -581,6 +581,7 @@ a {
 }
 
 .chat-header {
+  order: 0;
   position: relative;
   z-index: 3;
   display: flex;
@@ -682,10 +683,12 @@ a {
 }
 
 .chat-scroll {
+  order: 1;
   min-height: 0;
   flex: 1;
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   scrollbar-color: rgba(16, 42, 43, 0.18) transparent;
   scrollbar-width: thin;
@@ -704,7 +707,7 @@ a {
   width: min(760px, 100%);
   min-height: 100%;
   margin: 0 auto;
-  padding: clamp(28px, 4vw, 48px) clamp(22px, 4vw, 58px) 28px;
+  padding: clamp(28px, 4vw, 48px) clamp(22px, 4vw, 58px) 40px;
 }
 
 .message {
@@ -1174,6 +1177,7 @@ a {
 }
 
 .composer-wrap {
+  order: 2;
   position: relative;
   z-index: 4;
   flex: 0 0 auto;
@@ -1410,12 +1414,14 @@ a {
 
 .dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 9px;
   margin-top: 20px;
 }
 
 .dialog-actions a {
   flex: 1;
+  min-width: 120px;
   padding: 10px 12px;
   border: 1px solid rgba(16, 42, 43, 0.12);
   border-radius: 12px;
@@ -1592,7 +1598,7 @@ a {
   }
 
   .conversation {
-    padding: 25px 17px 24px;
+    padding: 25px 17px 40px;
   }
 
   .message {

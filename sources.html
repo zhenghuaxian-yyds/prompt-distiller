@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ea2d57">
+  <meta name="description" content="吉小珠校园问答的来源说明、适用范围与官方核对入口。">
+  <title>资料与引用 · 吉小珠</title>
+  <link rel="icon" href="./favicon-32.png" type="image/png">
+  <style>
+    :root {
+      --pink: #ea2d57;
+      --pink-dark: #9d1438;
+      --ink: #351a22;
+      --muted: #80666e;
+      --paper: #fff8fa;
+      --line: rgba(105, 22, 44, 0.12);
+      --card: rgba(255, 255, 255, 0.84);
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 4%, rgba(255, 211, 222, 0.82), transparent 25rem),
+        radial-gradient(circle at 96% 82%, rgba(234, 45, 87, 0.1), transparent 28rem),
+        var(--paper);
+      font: 16px/1.75 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    a { color: var(--pink-dark); text-underline-offset: 3px; }
+    .wrap { width: min(980px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 64px; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 48px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+    .brand img { width: 42px; height: 42px; object-fit: contain; }
+    .brand strong, .brand span { display: block; }
+    .brand strong { font-size: 17px; letter-spacing: 0.05em; }
+    .brand span { color: var(--muted); font-size: 12px; letter-spacing: 0.08em; }
+    .back {
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      color: var(--pink-dark);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .eyebrow {
+      margin: 0 0 10px;
+      color: var(--pink);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    h1 {
+      max-width: 760px;
+      margin: 0;
+      font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+      font-size: clamp(38px, 7vw, 72px);
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+    }
+    .lead { max-width: 720px; margin: 22px 0 0; color: var(--muted); font-size: 16px; }
+    .notice {
+      margin: 28px 0 42px;
+      padding: 14px 16px;
+      border: 1px solid rgba(234, 45, 87, 0.18);
+      border-radius: 14px;
+      background: rgba(255, 237, 242, 0.76);
+      color: #713445;
+      font-size: 14px;
+    }
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+    .toc a {
+      padding: 7px 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.68);
+      color: #773449;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 42px; }
+    .card {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: 0 18px 55px rgba(105, 22, 44, 0.06);
+    }
+    .card--wide { grid-column: 1 / -1; }
+    .card h2 { margin: 0 0 10px; font-size: 22px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      margin-bottom: 12px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      color: #8d1e3d;
+      background: #ffe4eb;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .card p + p { margin-top: 10px; }
+    .card ul { margin: 12px 0 0; padding-left: 21px; color: var(--muted); font-size: 14px; }
+    .card li + li { margin-top: 7px; }
+    .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .facts span { padding: 9px 11px; border-radius: 10px; background: #fff5f7; color: #6b3b49; font-size: 13px; }
+    .source-note { margin-top: 14px !important; color: #67545a !important; font-size: 13px !important; }
+    .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .links a {
+      padding: 7px 11px;
+      border: 1px solid rgba(234, 45, 87, 0.17);
+      border-radius: 10px;
+      background: #fff;
+      font-size: 13px;
+      text-decoration: none;
+    }
+    footer { margin-top: 34px; color: var(--muted); font-size: 12px; text-align: center; }
+    @media (max-width: 680px) {
+      .wrap { width: min(100% - 24px, 980px); padding-top: 18px; }
+      .topbar { margin-bottom: 34px; }
+      .brand span { display: none; }
+      .grid { grid-template-columns: 1fr; }
+      .card--wide { grid-column: auto; }
+      .card { padding: 20px; border-radius: 18px; }
+      .facts { grid-template-columns: 1fr; }
+      h1 { font-size: clamp(36px, 13vw, 54px); }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <nav class="topbar">
+      <a class="brand" href="./index.html">
+        <img src="./assistant-icon.png" alt="">
+        <strong>吉小珠</strong>
+        <span>ZCST CAMPUS GUIDE</span>
+      </a>
+      <a class="back" href="./index.html">返回问答 ↗</a>
+    </nav>
+
+    <p class="eyebrow">Sources &amp; traceability</p>
+    <h1>资料与引用</h1>
+    <p class="lead">这一页说明吉小珠如何区分官方公开资料、校方资料整理和 AI 补充回答，并给出可以继续核对的具体入口。</p>
+
+    <div class="notice">吉小珠不是学校官方系统。政策和办理要求可能随学年变化，涉及个人学籍、缴费、录取和报到时，请以学校最新通知为准。</div>
+
+    <nav class="toc" aria-label="页面目录">
+      <a href="#portals">官方入口</a>
+      <a href="#programs">专业介绍</a>
+      <a href="#facilities">教育设施</a>
+      <a href="#infrastructure">基础设施</a>
+      <a href="#student-info">学籍修改</a>
+    </nav>
+
+    <div class="grid">
+      <section class="card card--wide" id="portals">
+        <span class="tag">官方公开页面</span>
+        <h2>常用核对入口</h2>
+        <p>学校概况、专业设置、招生政策、新生须知、奖助政策等事实优先从下列学校官方页面整理。回答中的链接会按问题类型指向相应栏目。</p>
+        <div class="links">
+          <a href="https://www.zcst.edu.cn/xxjj/list.htm" target="_blank" rel="noreferrer">学校简介 ↗</a>
+          <a href="https://www.zcst.edu.cn/zyjs/list.htm" target="_blank" rel="noreferrer">专业介绍 ↗</a>
+          <a href="https://zsb.zcst.edu.cn/cjwd/list.htm" target="_blank" rel="noreferrer">招生常见问答 ↗</a>
+          <a href="https://zsb.zcst.edu.cn/2026/0713/c4470a193167/page.htm" target="_blank" rel="noreferrer">2026 新生入学须知 ↗</a>
+          <a href="https://www.zcst.edu.cn/_web/_search/api/search/new.rst?locale=zh_CN&amp;request_locale=zh_CN&amp;_p=YXM9NCZ0PTEwNTUmZD0zNTEwJnA9MSZtPVNOJg__&amp;keyword=%E6%95%99%E5%8A%A1%E9%80%9A%E7%9F%A5" target="_blank" rel="noreferrer">教务处通知检索 ↗</a>
+        </div>
+      </section>
+
+      <section class="card card--wide" id="programs">
+        <span class="tag">校方公开资料整理</span>
+        <h2>专业介绍与培养方向</h2>
+        <p>吉小珠整理了 15 个招生学院、70 个现有专业的公开介绍摘要，另有康复治疗学计划于 2027 年 9 月招生，公开汇总暂未提供完整专业介绍。</p>
+        <ul>
+          <li>专业回答覆盖学院归属、学制、学位、毕业学分、专业定位、核心课程、专业特色和就业方向。</li>
+          <li>公开专业介绍用于判断学习方向，不等同于完整人才培养方案。</li>
+          <li>教学进程表、每学期课程、学分分配和毕业要求，以教务处当年发布的本专业培养方案为准。</li>
+        </ul>
+        <p class="source-note">整理依据：学校官网“学院专业—专业介绍”公开页面汇总；整理日期 2026-12-09。</p>
+        <div class="links">
+          <a href="https://www.zcst.edu.cn/zyjs/list.htm" target="_blank" rel="noreferrer">学校专业介绍栏目 ↗</a>
+        </div>
+      </section>
+
+      <section class="card" id="facilities">
+        <span class="tag">校方公开资料整理</span>
+        <h2>教育教学设施</h2>
+        <p>当前回答可确认的七类代表性平台如下：</p>
+        <ul>
+          <li>广东省集成电路人才培养基地</li>
+          <li>天然产物提取实验室</li>
+          <li>气相色谱分析实验室</li>
+          <li>高效液相色谱分析实验室</li>
+          <li>机器人产业学院实验室</li>
+          <li>航空动力装置实验室</li>
+          <li>航空飞行专修室</li>
+        </ul>
+        <p class="source-note">资料标题：《珠海科技学院教育教学设施介绍》。开放时间、预约方式与可使用对象以学院或实验室当期安排为准。</p>
+        <div class="links">
+          <a href="https://www.zcst.edu.cn/_web/_search/api/search/new.rst?locale=zh_CN&amp;request_locale=zh_CN&amp;_p=YXM9NCZ0PTEwNTUmZD0zNTEwJnA9MSZtPVNOJg__&amp;keyword=%E6%95%99%E8%82%B2%E6%95%99%E5%AD%A6%E8%AE%BE%E6%96%BD" target="_blank" rel="noreferrer">官网检索教育设施 ↗</a>
+        </div>
+      </section>
+
+      <section class="card" id="infrastructure">
+        <span class="tag">校方公开资料整理</span>
+        <h2>校园基础设施</h2>
+        <div class="facts">
+          <span>教学科研仪器设备总值 2.54 亿元</span>
+          <span>教学楼 7 栋、实验楼 2 栋</span>
+          <span>宿舍楼 42 栋、教师公寓 12 栋</span>
+          <span>图书馆 5 万余平方米，馆藏 351 万余册</span>
+          <span>两大食堂共 8 个饭厅（含教工餐厅）</span>
+        </div>
+        <p class="source-note">资料标题：《校园基础设施建设完善，全面提升文化品味》。具体楼栋用途和开放范围以校园现场及管理部门通知为准。</p>
+        <div class="links">
+          <a href="https://www.zcst.edu.cn/xxjj/list.htm" target="_blank" rel="noreferrer">学校简介 ↗</a>
+          <a href="https://www.zcst.edu.cn/xyfg_4603/list.htm" target="_blank" rel="noreferrer">校园风光 ↗</a>
+        </div>
+      </section>
+
+      <section class="card card--wide" id="student-info">
+        <span class="tag">校方通知资料</span>
+        <h2>学籍基本信息修改</h2>
+        <p>现有资料为《珠海科技学院教务处校教字〔2026〕8 号》通知，对应 2025-2026 学年第二学期。该批次材料提交截止时间为 2026 年 3 月 12 日 16:00，<strong>已经过期</strong>。</p>
+        <ul>
+          <li>修改姓名：户口簿及身份证。</li>
+          <li>修改身份证号码：户口簿、身份证、户口所在地公安机关证明；涉及出生日期变更的，还需医学出生证明。</li>
+          <li>移居港澳：户籍注销证明、港澳居民来往内地通行证和港澳居民身份证，身份证号码统一修改为通行证号。</li>
+        </ul>
+        <p class="source-note">新学期办理时间、材料要求和提交地点请查看教务处最新通知。涉嫌弄虚作假的不予受理。</p>
+        <div class="links">
+          <a href="https://www.zcst.edu.cn/_web/_search/api/search/new.rst?locale=zh_CN&amp;request_locale=zh_CN&amp;_p=YXM9NCZ0PTEwNTUmZD0zNTEwJnA9MSZtPVNOJg__&amp;keyword=%E5%AD%A6%E7%B1%8D%E4%BF%A1%E6%81%AF%E4%BF%AE%E6%94%B9" target="_blank" rel="noreferrer">官网检索学籍修改 ↗</a>
+        </div>
+      </section>
+
+      <section class="card card--wide">
+        <span class="tag">来源等级</span>
+        <h2>怎样读懂回答下方的来源标签</h2>
+        <ul>
+          <li><strong>官方公开资料：</strong>答案附有学校或国家公开页面入口。</li>
+          <li><strong>校方公开资料整理：</strong>由校方页面或提供的校方材料结构化整理，完整原文仍需向相应部门核对。</li>
+          <li><strong>校方通知资料：</strong>来自带文号的正式通知，但回答可能只概括其中与问题相关的条款。</li>
+          <li><strong>AI 整理 · 需核对：</strong>由 DeepSeek 补充生成，不等同于学校原文。</li>
+          <li><strong>经验性 · 非官方：</strong>来自生活建议或通用流程，不应当作正式制度。</li>
+        </ul>
+      </section>
+    </div>
+
+    <footer>吉小珠 · 非官方校园问答助手 · 资料整理日期 2026-12-09</footer>
+  </main>
+</body>
+</html>
