@@ -1,0 +1,10 @@
+{
+  "name": "ji-xiaozhu-tencent-scf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "吉小珠 DeepSeek 腾讯云函数转发器",
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  }
+}

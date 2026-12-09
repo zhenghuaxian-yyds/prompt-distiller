@@ -78,6 +78,14 @@
 - 每个浏览器会话最多每分钟发起 6 次自由问答请求，超限时提示约一分钟后重试
 - “学校附近有什么好吃的”等高频生活问题改为本地非官方建议，不依赖 Worker，并提供三灶镇与金湾商圈地图检索
 - Service Worker 更新时使用 `cache: reload`、`updateViaCache: none`，新版本接管后自动刷新一次，减少手机端长期停留在旧答案
+
+## 腾讯云 Serverless
+
+- `tencent-scf/index.js` 可直接粘贴到腾讯云 SCF Node.js 18 函数
+- 前端请求同时发送 `question` 和 `messages`，兼容现有 Cloudflare Worker 与腾讯云函数
+- DeepSeek 请求固定 `stream: false`，前端显示“正在检索资料”，收到完整 JSON 后一次性展示
+- 前端 AI 超时收紧到 8 秒；腾讯云函数自身上游超时为 18 秒
+- 部署步骤见 `tencent-scf/README.md`
 - 季度核查项目和发布前检查步骤见 `CONTENT-AUDIT.md`
 
 ## 视觉与品牌修正

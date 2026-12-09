@@ -30,7 +30,7 @@
   const MAX_CONTEXT_PAYLOAD_LENGTH = 560;
   const AI_RATE_LIMIT_MAX = 6;
   const AI_RATE_LIMIT_WINDOW = 60_000;
-  const AI_REQUEST_TIMEOUT = 12_000;
+  const AI_REQUEST_TIMEOUT = 8_000;
   const DEFAULT_SOURCE_POLICY = {
     officialHostSuffixes: [
       "zcst.edu.cn",
@@ -2089,6 +2089,7 @@
     if (!reserveAiRequest()) return null;
 
     const references = getOfficialReferences(question);
+    const contextualQuestion = buildContextualQuestion(question, context);
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT);
     try {
@@ -2096,7 +2097,10 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          question: buildContextualQuestion(question, context)
+          question: contextualQuestion,
+          messages: [
+            { role: "user", content: contextualQuestion }
+          ]
         }),
         signal: controller.signal
       });
@@ -2232,9 +2236,9 @@
       <div class="message-content">
         <div class="message-meta">
           <strong>吉小珠</strong>
-          <span>正在整理</span>
+          <span>正在检索资料</span>
         </div>
-        <div class="message-bubble" aria-label="正在生成回答">
+        <div class="message-bubble" aria-label="正在检索资料">
           <i class="typing-dot"></i><i class="typing-dot"></i><i class="typing-dot"></i>
         </div>
       </div>
@@ -2547,8 +2551,11 @@
     scrollToLatest();
 
     const typing = createTypingMessage();
+    const answerStartedAt = performance.now();
     const answer = await findAnswer(trimmed, context);
-    const delay = reduceMotion ? 60 : Math.min(1000, 520 + trimmed.length * 8);
+    const minimumVisibleTime = reduceMotion ? 60 : 420;
+    const elapsed = performance.now() - answerStartedAt;
+    const delay = Math.max(0, minimumVisibleTime - elapsed);
 
     await new Promise((resolve) => window.setTimeout(resolve, delay));
     typing.remove();
@@ -2663,7 +2670,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=trust5", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=trust6", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
