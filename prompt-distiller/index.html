@@ -1,0 +1,3149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f3efe6">
+  <meta name="description" content="通过 Context、Role、Task、Format 与验收线，把普通需求提炼成可直接交给 WorkBuddy 执行的 RTFC 完整提示词。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="追问局">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>追问局 · 把模糊需求变成可执行 Brief</title>
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --paper-deep: #e8e1d4;
+      --ink: #1f2521;
+      --ink-soft: #475048;
+      --ink-muted: #747b73;
+      --line: rgba(31, 37, 33, 0.16);
+      --line-strong: rgba(31, 37, 33, 0.34);
+      --orange: #e75a2a;
+      --orange-dark: #ba3e18;
+      --orange-pale: #f7d9cb;
+      --sage: #9bad95;
+      --sage-pale: #dfe6da;
+      --cream: #fffaf1;
+      --danger: #a93622;
+      --shadow: 0 18px 50px rgba(44, 39, 31, 0.09);
+      --radius: 18px;
+      --sans: "MiSans", "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --serif: "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 83% 8%, rgba(231, 90, 42, 0.09), transparent 24rem),
+        linear-gradient(rgba(31, 37, 33, 0.027) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(31, 37, 33, 0.027) 1px, transparent 1px),
+        var(--paper);
+      background-size: auto, 24px 24px, 24px 24px, auto;
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.19;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+      z-index: 10;
+    }
+
+    button,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      color: inherit;
+    }
+
+    button,
+    [role="button"] {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 3px solid rgba(231, 90, 42, 0.28);
+      outline-offset: 3px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: min(1240px, calc(100% - 48px));
+      margin: 0 auto;
+      padding-bottom: 42px;
+    }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 88px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--ink);
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid var(--ink);
+      border-radius: 50%;
+      font: 500 11px/1 var(--mono);
+      letter-spacing: -0.05em;
+      transform: rotate(-8deg);
+      background: var(--cream);
+    }
+
+    .brand-name {
+      font-weight: 500;
+      letter-spacing: 0.08em;
+    }
+
+    .brand-caption {
+      color: var(--ink-muted);
+      font: 11px/1 var(--mono);
+      letter-spacing: 0.04em;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .local-note {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+
+    .local-note::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #6d9368;
+      box-shadow: 0 0 0 4px rgba(109, 147, 104, 0.12);
+    }
+
+    .text-button {
+      padding: 7px 0;
+      border: 0;
+      border-bottom: 1px solid currentColor;
+      background: transparent;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .text-button:hover {
+      color: var(--orange-dark);
+    }
+
+    main {
+      min-height: calc(100vh - 170px);
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 0 0 22px;
+      color: var(--orange-dark);
+      font: 500 11px/1.4 var(--mono);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 34px;
+      height: 1px;
+      background: currentColor;
+    }
+
+    .start-view {
+      padding: 66px 0 56px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.75fr);
+      gap: clamp(48px, 7vw, 104px);
+      align-items: center;
+    }
+
+    .hero-copy h1 {
+      max-width: 780px;
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(46px, 6.2vw, 78px);
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.055em;
+    }
+
+    .hero-copy h1 em {
+      position: relative;
+      color: var(--orange);
+      font-style: normal;
+    }
+
+    .hero-copy h1 em::after {
+      content: "";
+      position: absolute;
+      left: 3%;
+      right: -2%;
+      bottom: 1px;
+      height: 8px;
+      border-bottom: 2px solid var(--orange);
+      border-radius: 50%;
+      transform: rotate(-1.3deg);
+      opacity: 0.7;
+    }
+
+    .hero-lede {
+      max-width: 620px;
+      margin: 24px 0 32px;
+      color: var(--ink-soft);
+      font-size: 17px;
+      line-height: 1.8;
+    }
+
+    .prompt-entry {
+      padding: 15px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: rgba(255, 250, 241, 0.78);
+      box-shadow: var(--shadow);
+    }
+
+    .entry-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 2px 10px;
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+
+    .entry-label kbd {
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--paper);
+      font: 10px/1.5 var(--mono);
+    }
+
+    #rawPrompt {
+      display: block;
+      width: 100%;
+      min-height: 122px;
+      resize: vertical;
+      padding: 18px;
+      border: 0;
+      border-radius: 11px;
+      outline: 0;
+      color: var(--ink);
+      background: transparent;
+      font-family: var(--serif);
+      font-size: 21px;
+      line-height: 1.6;
+    }
+
+    #rawPrompt::placeholder {
+      color: #99988e;
+    }
+
+    .entry-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .char-note {
+      color: var(--ink-muted);
+      font: 11px/1.5 var(--mono);
+    }
+
+    .primary-button {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 0 20px;
+      border: 1px solid var(--orange);
+      border-radius: 999px;
+      color: #fffaf1;
+      background: var(--orange);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: transform 160ms ease, background 160ms ease, box-shadow 160ms ease;
+    }
+
+    .primary-button:hover {
+      background: var(--orange-dark);
+      box-shadow: 0 8px 22px rgba(186, 62, 24, 0.2);
+      transform: translateY(-1px);
+    }
+
+    .primary-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .arrow {
+      font-family: var(--mono);
+      font-size: 18px;
+    }
+
+    .example-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+      margin-top: 18px;
+    }
+
+    .example-label {
+      margin-right: 2px;
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+
+    .example-chip {
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 250, 241, 0.46);
+      cursor: pointer;
+      color: var(--ink-soft);
+      font-size: 12px;
+      line-height: 1.3;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .example-chip:hover {
+      border-color: var(--line-strong);
+      background: var(--cream);
+    }
+
+    .resume-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-left: 2px solid var(--orange);
+      color: var(--ink-soft);
+      background: rgba(247, 217, 203, 0.5);
+      font-size: 12px;
+    }
+
+    .resume-bar button {
+      flex: 0 0 auto;
+    }
+
+    .history-section {
+      margin-top: 54px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line-strong);
+    }
+
+    .history-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 8px;
+    }
+
+    .history-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+    }
+
+    .history-note {
+      color: var(--ink-muted);
+      font: 10px/1.6 var(--mono);
+      text-align: right;
+    }
+
+    .history-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 30px;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      min-width: 0;
+      padding: 16px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .history-item-copy {
+      min-width: 0;
+    }
+
+    .history-item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-bottom: 7px;
+      color: var(--ink-muted);
+      font: 9px/1.4 var(--mono);
+      letter-spacing: 0.05em;
+    }
+
+    .history-type {
+      color: var(--orange-dark);
+    }
+
+    .history-item-title {
+      overflow: hidden;
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 500;
+      line-height: 1.5;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 5px;
+    }
+
+    .history-action {
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink-soft);
+      background: rgba(255, 250, 241, 0.55);
+      cursor: pointer;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .history-action:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--cream);
+    }
+
+    .method-board {
+      position: relative;
+      padding: 28px;
+      border-radius: 7px;
+      color: var(--cream);
+      background: var(--ink);
+      box-shadow: 20px 22px 0 rgba(31, 37, 33, 0.09);
+      transform: rotate(1.2deg);
+    }
+
+    .method-board::before {
+      content: "";
+      position: absolute;
+      top: 20px;
+      right: 22px;
+      width: 46px;
+      height: 13px;
+      background: var(--sage);
+      opacity: 0.75;
+      transform: rotate(-5deg);
+      clip-path: polygon(4% 12%, 98% 0, 94% 90%, 0 100%);
+    }
+
+    .board-kicker {
+      margin-bottom: 25px;
+      color: #b7c6b2;
+      font: 11px/1.5 var(--mono);
+      letter-spacing: 0.08em;
+    }
+
+    .board-quote {
+      margin: 0 0 28px;
+      font-family: var(--serif);
+      font-size: 25px;
+      line-height: 1.48;
+      letter-spacing: -0.025em;
+    }
+
+    .funnel {
+      display: grid;
+      gap: 0;
+      border-top: 1px solid rgba(255, 250, 241, 0.2);
+    }
+
+    .funnel-row {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 62px;
+      border-bottom: 1px solid rgba(255, 250, 241, 0.2);
+    }
+
+    .funnel-index {
+      color: #91a38c;
+      font: 11px/1 var(--mono);
+    }
+
+    .funnel-label {
+      font-family: var(--serif);
+      font-size: 18px;
+    }
+
+    .funnel-purpose {
+      color: rgba(255, 250, 241, 0.6);
+      font-size: 11px;
+      text-align: right;
+    }
+
+    .board-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 22px;
+      color: rgba(255, 250, 241, 0.55);
+      font-size: 11px;
+    }
+
+    .board-foot strong {
+      color: var(--orange-pale);
+      font-weight: 500;
+    }
+
+    .workspace-view,
+    .result-view {
+      padding: 36px 0 54px;
+      animation: reveal 320ms ease both;
+    }
+
+    @keyframes reveal {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 176px minmax(0, 1fr) 310px;
+      gap: clamp(28px, 4.2vw, 58px);
+      align-items: start;
+    }
+
+    .progress-rail {
+      position: sticky;
+      top: 20px;
+      padding-top: 10px;
+    }
+
+    .rail-label {
+      margin-bottom: 20px;
+      color: var(--ink-muted);
+      font: 10px/1.5 var(--mono);
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .rail-steps {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .rail-step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 29px minmax(0, 1fr);
+      gap: 10px;
+      min-height: 64px;
+      color: var(--ink-muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .rail-step::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      top: 25px;
+      bottom: 0;
+      width: 1px;
+      background: var(--line);
+    }
+
+    .rail-step:last-child::before {
+      display: none;
+    }
+
+    .rail-number {
+      display: grid;
+      width: 21px;
+      height: 21px;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      background: var(--paper);
+      font: 9px/1 var(--mono);
+    }
+
+    .rail-step[data-state="active"] {
+      color: var(--ink);
+    }
+
+    .rail-step[data-state="active"] .rail-number {
+      border-color: var(--orange);
+      color: var(--cream);
+      background: var(--orange);
+    }
+
+    .rail-step[data-state="done"] {
+      color: var(--ink-soft);
+    }
+
+    .rail-step[data-state="done"] .rail-number {
+      border-color: var(--ink);
+      color: var(--cream);
+      background: var(--ink);
+    }
+
+    .question-stage {
+      min-height: 580px;
+      padding-top: 8px;
+    }
+
+    .question-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .question-count {
+      color: var(--orange-dark);
+      font: 11px/1.4 var(--mono);
+      letter-spacing: 0.08em;
+    }
+
+    .type-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink-soft);
+      background: rgba(255, 250, 241, 0.55);
+      font-size: 11px;
+    }
+
+    .type-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--orange);
+    }
+
+    .question-title {
+      max-width: 710px;
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(32px, 4.2vw, 47px);
+      font-weight: 500;
+      line-height: 1.24;
+      letter-spacing: -0.045em;
+    }
+
+    .question-why {
+      max-width: 650px;
+      margin: 14px 0 26px;
+      color: var(--ink-muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .option-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .option-button {
+      position: relative;
+      display: flex;
+      min-height: 75px;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 15px 15px 14px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      color: var(--ink-soft);
+      background: rgba(255, 250, 241, 0.58);
+      cursor: pointer;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.48;
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+
+    .option-button:hover {
+      border-color: var(--line-strong);
+      background: var(--cream);
+      transform: translateY(-1px);
+    }
+
+    .option-button[aria-pressed="true"] {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--sage-pale);
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+
+    .option-mark {
+      display: grid;
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      place-items: center;
+      margin-top: 1px;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      font: 9px/1 var(--mono);
+    }
+
+    .option-button[aria-pressed="true"] .option-mark {
+      border-color: var(--ink);
+      color: var(--cream);
+      background: var(--ink);
+    }
+
+    .note-field {
+      display: grid;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .note-label {
+      color: var(--ink-muted);
+      font-size: 11px;
+    }
+
+    .answer-note {
+      width: 100%;
+      min-height: 80px;
+      resize: vertical;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      outline: 0;
+      color: var(--ink);
+      background: rgba(255, 250, 241, 0.65);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .answer-note::placeholder {
+      color: #989a91;
+    }
+
+    .question-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .skip-button {
+      padding: 8px 0;
+      border: 0;
+      color: var(--ink-muted);
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .skip-button:hover {
+      color: var(--ink);
+    }
+
+    .back-button {
+      padding: 10px 0;
+      border: 0;
+      color: var(--ink-soft);
+      background: transparent;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    .back-button:hover {
+      color: var(--ink);
+    }
+
+    .back-button:disabled {
+      cursor: default;
+      opacity: 0.3;
+    }
+
+    .context-panel {
+      position: sticky;
+      top: 20px;
+      padding-top: 8px;
+    }
+
+    .context-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 13px;
+    }
+
+    .context-title {
+      margin: 0;
+      font: 500 11px/1.4 var(--mono);
+      letter-spacing: 0.08em;
+    }
+
+    .context-progress {
+      color: var(--ink-muted);
+      font: 10px/1.4 var(--mono);
+    }
+
+    .context-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255, 250, 241, 0.68);
+      box-shadow: 0 12px 32px rgba(44, 39, 31, 0.05);
+    }
+
+    .source-snippet {
+      padding: 16px 17px;
+      border-bottom: 1px solid var(--line);
+      background: var(--ink);
+      color: var(--cream);
+    }
+
+    .source-snippet-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #9faf9a;
+      font: 9px/1.4 var(--mono);
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .source-snippet-text {
+      display: -webkit-box;
+      overflow: hidden;
+      font-family: var(--serif);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+    }
+
+    .blueprint-list {
+      margin: 0;
+      padding: 8px 17px 10px;
+    }
+
+    .blueprint-row {
+      display: grid;
+      grid-template-columns: 67px minmax(0, 1fr);
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .blueprint-row:last-child {
+      border-bottom: 0;
+    }
+
+    .blueprint-row dt {
+      color: var(--ink-muted);
+      font-size: 11px;
+    }
+
+    .blueprint-row dd {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .blueprint-row dd.is-empty {
+      color: #99998f;
+      font-style: italic;
+    }
+
+    .blueprint-row dd.is-filled {
+      color: var(--ink);
+    }
+
+    .context-foot {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 12px 17px 14px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-muted);
+      background: rgba(223, 230, 218, 0.42);
+      font-size: 10px;
+      line-height: 1.55;
+    }
+
+    .context-foot::before {
+      content: "↳";
+      color: var(--orange-dark);
+      font-family: var(--mono);
+    }
+
+    .qualification {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      margin: 14px 0 11px;
+    }
+
+    .qualification span {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--paper-deep);
+    }
+
+    .qualification span.is-on {
+      background: var(--orange);
+    }
+
+    .qualification-text {
+      color: var(--ink-muted);
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    .result-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 30px;
+      margin-bottom: 34px;
+      padding-bottom: 27px;
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .result-head h1 {
+      max-width: 760px;
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(40px, 5.5vw, 66px);
+      font-weight: 500;
+      line-height: 1.1;
+      letter-spacing: -0.05em;
+    }
+
+    .result-meta {
+      display: grid;
+      justify-items: end;
+      gap: 9px;
+      color: var(--ink-muted);
+      font: 10px/1.4 var(--mono);
+      text-align: right;
+    }
+
+    .ready-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      color: var(--ink);
+      background: var(--sage-pale);
+      font-family: var(--sans);
+      font-size: 12px;
+    }
+
+    .ready-stamp::before {
+      content: "✓";
+      display: grid;
+      width: 16px;
+      height: 16px;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--cream);
+      background: var(--ink);
+      font-size: 10px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: clamp(34px, 5vw, 74px);
+      align-items: start;
+    }
+
+    .result-aside {
+      position: sticky;
+      top: 20px;
+    }
+
+    .aside-section {
+      padding: 0 0 23px;
+      margin-bottom: 23px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .aside-kicker {
+      margin: 0 0 12px;
+      color: var(--ink-muted);
+      font: 10px/1.4 var(--mono);
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .score-line {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .score-value {
+      font-family: var(--serif);
+      font-size: 50px;
+      line-height: 1;
+      letter-spacing: -0.06em;
+    }
+
+    .score-unit {
+      color: var(--ink-muted);
+      font-size: 11px;
+    }
+
+    .score-note {
+      margin: 9px 0 0;
+      color: var(--ink-muted);
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    .answer-summary {
+      display: grid;
+      gap: 0;
+      margin: 0;
+    }
+
+    .answer-summary-row {
+      padding: 11px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .answer-summary-row:last-child {
+      border-bottom: 0;
+    }
+
+    .answer-summary-row dt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+      color: var(--ink-muted);
+      font-size: 10px;
+    }
+
+    .edit-answer {
+      padding: 0;
+      border: 0;
+      color: var(--orange-dark);
+      background: transparent;
+      cursor: pointer;
+      font-size: 10px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .answer-summary-row dd {
+      margin: 0;
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .answer-summary-row dd.is-empty {
+      color: #918d84;
+      font-style: italic;
+    }
+
+    .assumption-control {
+      display: grid;
+      gap: 9px;
+    }
+
+    .assumption-control label {
+      color: var(--ink-soft);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .assumption-control select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      outline: 0;
+      color: var(--ink);
+      background: var(--cream);
+      font-size: 12px;
+    }
+
+    .output-column {
+      min-width: 0;
+    }
+
+    .output-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .output-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 25px;
+      font-weight: 500;
+    }
+
+    .output-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 9px;
+    }
+
+    .secondary-button {
+      display: inline-flex;
+      min-height: 39px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      color: var(--ink);
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .secondary-button:hover {
+      border-color: var(--ink);
+      background: var(--cream);
+    }
+
+    .prompt-paper {
+      overflow: hidden;
+      border-radius: 9px;
+      color: #f7f0e5;
+      background: var(--ink);
+      box-shadow: var(--shadow);
+    }
+
+    .paper-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      border-bottom: 1px solid rgba(255, 250, 241, 0.17);
+      color: #9faf9a;
+      font: 10px/1.4 var(--mono);
+    }
+
+    .paper-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .paper-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 250, 241, 0.32);
+    }
+
+    #promptOutput {
+      display: block;
+      width: 100%;
+      min-height: 720px;
+      resize: vertical;
+      padding: clamp(22px, 4vw, 42px);
+      border: 0;
+      outline: 0;
+      color: #f7f0e5;
+      background: transparent;
+      caret-color: var(--orange-pale);
+      font: 13px/1.85 var(--mono);
+      tab-size: 2;
+    }
+
+    .paper-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 18px;
+      border-top: 1px solid rgba(255, 250, 241, 0.17);
+      color: #879783;
+      font: 9px/1.5 var(--mono);
+    }
+
+    .result-below {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 17px;
+    }
+
+    .micro-note {
+      padding: 14px 16px;
+      border-top: 1px solid var(--line-strong);
+    }
+
+    .micro-note strong {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .micro-note span {
+      color: var(--ink-muted);
+      font-size: 10px;
+      line-height: 1.6;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 100;
+      padding: 11px 16px;
+      border: 1px solid rgba(255, 250, 241, 0.24);
+      border-radius: 999px;
+      color: var(--cream);
+      background: var(--ink);
+      box-shadow: 0 12px 36px rgba(31, 37, 33, 0.24);
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity 170ms ease, transform 170ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .site-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 56px;
+      border-top: 1px solid var(--line);
+      color: var(--ink-muted);
+      font: 10px/1.5 var(--mono);
+    }
+
+    .footer-mark {
+      letter-spacing: 0.08em;
+    }
+
+    @media (max-width: 1080px) {
+      .hero-grid {
+        grid-template-columns: minmax(0, 1fr) 340px;
+        gap: 46px;
+      }
+
+      .workspace-grid {
+        grid-template-columns: 142px minmax(0, 1fr);
+      }
+
+      .context-panel {
+        position: static;
+        grid-column: 2;
+      }
+
+      .context-card {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+      }
+
+      .source-snippet {
+        border-right: 1px solid var(--line);
+        border-bottom: 0;
+      }
+
+      .context-foot {
+        grid-column: 1 / -1;
+      }
+
+      .result-grid {
+        grid-template-columns: 280px minmax(0, 1fr);
+        gap: 36px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      .app-shell {
+        width: min(100% - 32px, 720px);
+      }
+
+      .site-header {
+        min-height: 72px;
+      }
+
+      .brand-caption,
+      .local-note {
+        display: none;
+      }
+
+      .start-view {
+        padding-top: 42px;
+      }
+
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .method-board {
+        max-width: 520px;
+        transform: rotate(0.5deg);
+      }
+
+      .workspace-grid {
+        grid-template-columns: 1fr;
+        gap: 26px;
+      }
+
+      .progress-rail {
+        position: static;
+        padding: 0;
+      }
+
+      .rail-label {
+        display: none;
+      }
+
+      .rail-steps {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .rail-step {
+        display: flex;
+        min-height: 42px;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        text-align: center;
+      }
+
+      .rail-step::before {
+        top: 10px;
+        left: calc(50% + 14px);
+        width: calc(100% - 28px);
+        height: 1px;
+      }
+
+      .rail-copy {
+        font-size: 10px;
+      }
+
+      .question-stage {
+        min-height: 0;
+      }
+
+      .context-panel {
+        grid-column: 1;
+      }
+
+      .result-head {
+        grid-template-columns: 1fr;
+      }
+
+      .result-meta {
+        justify-items: start;
+        text-align: left;
+      }
+
+      .result-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .result-aside {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 25px;
+      }
+
+      .aside-section {
+        margin: 0;
+      }
+
+      .result-below {
+        grid-template-columns: 1fr;
+      }
+
+      .history-list {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .app-shell {
+        width: calc(100% - 24px);
+      }
+
+      .site-header {
+        gap: 12px;
+      }
+
+      .header-actions {
+        gap: 11px;
+      }
+
+      .brand-name {
+        font-size: 13px;
+      }
+
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+      }
+
+      .hero-copy h1 {
+        font-size: 41px;
+      }
+
+      .hero-lede {
+        font-size: 15px;
+      }
+
+      #rawPrompt {
+        min-height: 116px;
+        padding: 13px 8px;
+        font-size: 18px;
+      }
+
+      .prompt-entry {
+        padding: 12px;
+      }
+
+      .entry-footer {
+        align-items: flex-end;
+      }
+
+      .primary-button {
+        min-height: 43px;
+        padding: 0 16px;
+        gap: 10px;
+      }
+
+      .method-board {
+        padding: 23px;
+      }
+
+      .board-quote {
+        font-size: 22px;
+      }
+
+      .funnel-purpose {
+        display: none;
+      }
+
+      .funnel-row {
+        grid-template-columns: 30px minmax(0, 1fr);
+      }
+
+      .option-list {
+        grid-template-columns: 1fr;
+      }
+
+      .option-button {
+        min-height: 64px;
+      }
+
+      .question-title {
+        font-size: 32px;
+      }
+
+      .question-actions {
+        align-items: flex-end;
+      }
+
+      .action-group {
+        align-items: flex-end;
+      }
+
+      .context-card {
+        grid-template-columns: 1fr;
+      }
+
+      .source-snippet {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .result-head h1 {
+        font-size: 39px;
+      }
+
+      .result-aside {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+
+      .aside-section {
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+      }
+
+      .output-toolbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .output-actions {
+        justify-content: flex-start;
+      }
+
+      #promptOutput {
+        min-height: 610px;
+        padding: 20px 16px;
+        font-size: 12px;
+      }
+
+      .paper-foot {
+        flex-direction: column;
+      }
+
+      .site-footer {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+        padding: 16px 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="site-header">
+      <a class="brand" href="#" id="brandLink" aria-label="返回追问局首页">
+        <span class="brand-mark">P/D</span>
+        <span>
+          <span class="brand-name">追问局</span>
+          <span class="brand-caption"> &nbsp;/&nbsp; PROMPT DISTILLER</span>
+        </span>
+      </a>
+      <div class="header-actions">
+        <span class="local-note">仅在本地处理</span>
+        <button class="text-button" id="installButton" type="button">安装应用</button>
+        <button class="text-button" id="headerRestart" type="button" hidden>重新开始</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="start-view" id="startView">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow">RTFC 提示词提炼器 · 四层框架 + 验收线</p>
+            <h1>别急着写提示词，<br>先问出<em>真正要的</em>东西。</h1>
+            <p class="hero-lede">
+              从使用语境开始，依次钉住 WorkBuddy 的专业角色、核心任务和交付格式，
+              最后补上验收线，把一句普通需求变成边界清楚的 RTFC 执行提示词。
+            </p>
+
+            <div class="prompt-entry">
+              <div class="entry-label">
+                <label for="rawPrompt">你的原始需求</label>
+                <span><kbd>⌘</kbd> + <kbd>Enter</kbd> 开始</span>
+              </div>
+              <textarea id="rawPrompt" maxlength="1200" placeholder="例如：帮我做一个团队周报网页，最好好看一点，能直接给同事用。"></textarea>
+              <div class="entry-footer">
+                <span class="char-note"><span id="charCount">0</span> / 1200</span>
+                <button class="primary-button" id="startButton" type="button">
+                  开始追问 <span class="arrow">→</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="resume-bar" id="resumeBar" hidden>
+              <span>发现一份没有写完的需求草稿。</span>
+              <button class="text-button" id="resumeButton" type="button">继续上次</button>
+            </div>
+
+            <div class="example-strip" aria-label="示例需求">
+              <span class="example-label">没想好？试试：</span>
+              <button class="example-chip" type="button" data-example="帮我做一个团队周报网页，最好好看一点，能直接给同事用。">团队周报网页</button>
+              <button class="example-chip" type="button" data-example="给我们的新品写一篇小红书文案。">新品小红书文案</button>
+              <button class="example-chip" type="button" data-example="分析一下这份销售数据，找出问题。">销售数据分析</button>
+              <button class="example-chip" type="button" data-example="准备一个周末杭州两日游。">杭州两日游</button>
+            </div>
+          </div>
+
+          <aside class="method-board" aria-label="需求提炼方法">
+            <div class="board-kicker">THE FOUR LAYERS / 需求不是复述</div>
+            <p class="board-quote">
+              “帮我做个网页”不是提示词，<br>
+              只是任务露出水面的那一角。
+            </p>
+            <div class="funnel">
+              <div class="funnel-row">
+                <span class="funnel-index">01</span>
+                <span class="funnel-label">C · 语境</span>
+                <span class="funnel-purpose">给谁、为何做</span>
+              </div>
+              <div class="funnel-row">
+                <span class="funnel-index">02</span>
+                <span class="funnel-label">R · 角色</span>
+                <span class="funnel-purpose">谁来思考</span>
+              </div>
+              <div class="funnel-row">
+                <span class="funnel-index">03</span>
+                <span class="funnel-label">T · 任务</span>
+                <span class="funnel-purpose">到底做什么</span>
+              </div>
+              <div class="funnel-row">
+                <span class="funnel-index">04</span>
+                <span class="funnel-label">F · 格式</span>
+                <span class="funnel-purpose">交成什么样</span>
+              </div>
+              <div class="funnel-row">
+                <span class="funnel-index">05</span>
+                <span class="funnel-label">A · 验收</span>
+                <span class="funnel-purpose">怎样算完成</span>
+              </div>
+            </div>
+            <div class="board-foot">
+              <span>先补 C，再按 R / T / F 组织，最后过 A</span>
+              <strong>ASK TWICE</strong>
+            </div>
+          </aside>
+        </div>
+
+        <section class="history-section" id="historySection" aria-labelledby="historyTitle" hidden>
+          <div class="history-head">
+            <div>
+              <p class="eyebrow">LOCAL ARCHIVE · 历史记录</p>
+              <h2 class="history-title" id="historyTitle">最近提炼过的需求</h2>
+            </div>
+            <span class="history-note" id="historyNote">只保存在当前设备</span>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+      </section>
+
+      <section class="workspace-view" id="workspaceView" hidden>
+        <div class="workspace-grid">
+          <aside class="progress-rail" aria-label="追问进度">
+            <p class="rail-label">Distillation / 提炼中</p>
+            <ol class="rail-steps" id="railSteps">
+              <li class="rail-step" data-step="0" data-state="active">
+                <span class="rail-number">C</span>
+                <span class="rail-copy">语境 Context</span>
+              </li>
+              <li class="rail-step" data-step="1">
+                <span class="rail-number">R</span>
+                <span class="rail-copy">角色 Role</span>
+              </li>
+              <li class="rail-step" data-step="2">
+                <span class="rail-number">T</span>
+                <span class="rail-copy">任务 Task</span>
+              </li>
+              <li class="rail-step" data-step="3">
+                <span class="rail-number">F</span>
+                <span class="rail-copy">格式 Format</span>
+              </li>
+              <li class="rail-step" data-step="4">
+                <span class="rail-number">A</span>
+                <span class="rail-copy">验收 Acceptance</span>
+              </li>
+            </ol>
+          </aside>
+
+          <section class="question-stage" aria-labelledby="questionTitle">
+            <div class="question-status">
+              <span class="question-count" id="questionCount">C · 语境 · QUESTION 01 / 05</span>
+              <span class="type-pill" id="typePill">通用任务</span>
+            </div>
+            <h2 class="question-title" id="questionTitle">这件事发生在什么使用现场？</h2>
+            <p class="question-why" id="questionWhy"></p>
+            <div class="option-list" id="optionList" role="group" aria-label="备选答案"></div>
+            <div class="note-field">
+              <label class="note-label" for="answerNote" id="noteLabel">补充一点具体情况（可选）</label>
+              <textarea class="answer-note" id="answerNote" maxlength="500" placeholder="不用写得很正式，能让我少猜一点就好。"></textarea>
+            </div>
+            <div class="question-actions">
+              <div class="action-group">
+                <button class="back-button" id="backButton" type="button">← 上一题</button>
+                <button class="skip-button" id="skipButton" type="button">不确定，交给 WorkBuddy 判断</button>
+              </div>
+              <button class="primary-button" id="nextButton" type="button">
+                下一题 <span class="arrow">→</span>
+              </button>
+            </div>
+          </section>
+
+          <aside class="context-panel" aria-label="需求骨架">
+            <div class="context-head">
+              <h3 class="context-title">LIVE BLUEPRINT / 需求骨架</h3>
+              <span class="context-progress" id="contextProgress">0 / 5</span>
+            </div>
+            <div class="context-card">
+              <div class="source-snippet">
+                <span class="source-snippet-label">原始输入</span>
+                <span class="source-snippet-text" id="sourceSnippet"></span>
+              </div>
+              <dl class="blueprint-list">
+                <div class="blueprint-row">
+                  <dt>C · 语境</dt>
+                  <dd class="is-empty" id="bpContext">等待回答</dd>
+                </div>
+                <div class="blueprint-row">
+                  <dt>R · 角色</dt>
+                  <dd class="is-empty" id="bpRole">等待回答</dd>
+                </div>
+                <div class="blueprint-row">
+                  <dt>T · 任务</dt>
+                  <dd class="is-empty" id="bpTask">等待回答</dd>
+                </div>
+                <div class="blueprint-row">
+                  <dt>F · 格式</dt>
+                  <dd class="is-empty" id="bpFormat">等待回答</dd>
+                </div>
+                <div class="blueprint-row">
+                  <dt>A · 验收</dt>
+                  <dd class="is-empty" id="bpAcceptance">等待回答</dd>
+                </div>
+              </dl>
+              <div class="context-foot" id="contextFoot">
+                先回答会改变交付方向的问题，细枝末节留给执行阶段。
+              </div>
+            </div>
+            <div class="qualification" id="qualification" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="qualification-text" id="qualificationText">已确认 0 个关键项</p>
+          </aside>
+        </div>
+      </section>
+
+      <section class="result-view" id="resultView" hidden>
+        <div class="result-head">
+          <div>
+            <p class="eyebrow">FINAL BRIEF · 可直接投喂</p>
+            <h1>一句模糊需求，<br>已经长成可执行任务。</h1>
+          </div>
+          <div class="result-meta">
+            <span class="ready-stamp" id="readyStamp">准备交给 WorkBuddy</span>
+            <span id="resultType">通用任务</span>
+            <span id="resultDate"></span>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <aside class="result-aside">
+            <section class="aside-section">
+              <h2 class="aside-kicker">RTFC + A 完整度</h2>
+              <div class="score-line">
+                <span class="score-value" id="scoreValue">0</span>
+                <span class="score-unit">/ 100</span>
+              </div>
+              <div class="qualification" id="resultQualification" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <p class="score-note" id="scoreNote">关键项越完整，WorkBuddy 越不需要在错误方向上努力。</p>
+            </section>
+
+            <section class="aside-section">
+              <h2 class="aside-kicker">本次提炼结果</h2>
+              <dl class="answer-summary" id="answerSummary"></dl>
+            </section>
+
+            <section class="aside-section">
+              <div class="assumption-control">
+                <label for="assumptionPolicy">信息不足时，WorkBuddy 应该</label>
+                <select id="assumptionPolicy">
+                  <option value="ask">先问关键问题，再继续</option>
+                  <option value="assume">自行合理假设，并明确标注</option>
+                  <option value="deliver">先给最佳方案，最后列出待确认项</option>
+                </select>
+              </div>
+            </section>
+          </aside>
+
+          <div class="output-column">
+            <div class="output-toolbar">
+              <h2 class="output-title">完整提示词</h2>
+              <div class="output-actions">
+                <button class="secondary-button" id="refineButton" type="button">再补一句</button>
+                <button class="secondary-button" id="downloadButton" type="button">下载 .md</button>
+                <button class="primary-button" id="copyButton" type="button">复制提示词</button>
+              </div>
+            </div>
+
+            <div class="prompt-paper">
+              <div class="paper-top">
+                <span>WORKBUDDY_BRIEF.md</span>
+                <span class="paper-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+              </div>
+              <textarea id="promptOutput" aria-label="生成的完整提示词" spellcheck="false"></textarea>
+              <div class="paper-foot">
+                <span>可在右侧直接修改，修改内容会用于复制和下载</span>
+                <span id="promptCount">0 字符</span>
+              </div>
+            </div>
+
+            <div class="result-below" aria-label="使用提示">
+              <div class="micro-note">
+                <strong>先投喂，再对话</strong>
+                <span>把整段直接交给 WorkBuddy，不需要再补一句“你理解一下”。</span>
+              </div>
+              <div class="micro-note">
+                <strong>边界比形容词有用</strong>
+                <span>提示词保留了你的原话和明确约束，只对未知项做待确认标记。</span>
+              </div>
+              <div class="micro-note">
+                <strong>结果可以继续收窄</strong>
+                <span>WorkBuddy 第一轮结果不理想时，用“再补一句”回到对应问题。</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-mark">PROMPT DISTILLER / 追问局 · V1.2 RTFC</span>
+      <span>不替你决定，只把真正的决定问出来。</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "prompt-distiller-rtfc-draft-v1";
+      const HISTORY_KEY = "prompt-distiller-history-v1";
+      const HISTORY_LIMIT = 8;
+      let historyEntries = [];
+      const app = {
+        rawPrompt: "",
+        taskType: "general",
+        questions: [],
+        answers: {},
+        currentStep: 0,
+        promptPolicy: "ask",
+        sessionId: "",
+        completed: false,
+        lastPrompt: "",
+        savedAt: null
+      };
+
+      const taskLabels = {
+        build: "产品 / 代码",
+        content: "内容写作",
+        research: "调研分析",
+        plan: "方案策划",
+        data: "数据处理",
+        visual: "视觉设计",
+        general: "通用任务"
+      };
+
+      const taskBlueprints = {
+        build: {
+          title: "最终要交付到哪一层？",
+          why: "“做个网页”可能是想法、原型、可用成品，也可能只是产品结构。先钉死交付高度，能避免 WorkBuddy 从一开始就跑错方向。",
+          roles: [
+            "资深产品设计师 + 前端工程师",
+            "偏实现的前端工程师",
+            "产品经理视角的方案设计者",
+            "用户体验与可用性审查者"
+          ],
+          options: [
+            "可运行、可直接打开体验的成品",
+            "完整代码项目与使用说明",
+            "先出高保真界面原型",
+            "先出产品结构和交互说明"
+          ],
+          formats: [
+            "完整文件 + 简短使用说明",
+            "先结构后实现，分两段交付",
+            "代码 + 关键实现决策说明",
+            "高保真页面 + 一次完整自检"
+          ],
+          constraints: [
+            "移动端优先",
+            "桌面端优先",
+            "单文件、无需后端",
+            "必须响应式",
+            "沿用现有品牌视觉",
+            "需要无障碍支持",
+            "必须能离线使用"
+          ],
+          success: [
+            "能直接打开并走通核心流程",
+            "视觉达到可直接展示的水平",
+            "代码清晰，之后还能继续维护",
+            "关键状态和边界情况都覆盖到"
+          ],
+          contextNote: "说明谁会用、为什么现在做、已有素材或必须遵守的技术限制。",
+          taskNote: "例如：只做首页；无后端；使用本地示例数据；不要登录。",
+          formatNote: "例如：单文件 HTML；先给最终结果，再列运行方式和未覆盖项。",
+          output: "先说明你的实现选择，再给出可直接使用的完整文件、运行方式、已覆盖与未覆盖的功能。若交付代码，确保关键路径真实可用，不用伪交互占位。"
+        },
+        content: {
+          title: "这篇内容最终要以什么形态出现？",
+          why: "成稿、大纲和多版文案是三件不同的事。先确定最终形态，WorkBuddy 才知道要把力气花在结构、表达还是扩写。",
+          roles: [
+            "熟悉平台语境的资深内容编辑",
+            "品牌策略型文案策划",
+            "克制、像真人说话的撰稿人",
+            "以传播转化率为目标的内容运营"
+          ],
+          options: [
+            "一篇可直接发布的成稿",
+            "先给结构和关键观点",
+            "给多个方向供我选择",
+            "完整内容包：标题、正文和配文建议"
+          ],
+          formats: [
+            "成品正文 + 标题备选 + 简要说明",
+            "先大纲，确认后展开",
+            "多版本文案横向对比",
+            "成品 + 配文或发布建议"
+          ],
+          constraints: [
+            "篇幅有明确限制",
+            "语气要克制、不夸张",
+            "必须保留我的个人口吻",
+            "涉及事实要能核验",
+            "需要关键词或 SEO 考虑",
+            "避免套话和空泛金句",
+            "需要适配指定平台"
+          ],
+          success: [
+            "读起来像我本人会说的话",
+            "观点清楚，不是资料堆砌",
+            "结构和节奏让人愿意读完",
+            "可以直接发布，不需要大改"
+          ],
+          contextNote: "说明发布平台、目标读者、品牌语气、已有素材和不能编造的信息。",
+          taskNote: "例如：300–500 字；必须保留个人口吻；不要编造产品参数或用户评价。",
+          formatNote: "例如：3 个标题、正文、3 个话题标签；先给成品再给说明。",
+          output: "直接给出可编辑的成品正文。先完成内容，再补充标题备选、摘要或发布建议；不要把最重要的话留到解释里。"
+        },
+        research: {
+          title: "这份调研最终要支持哪个决定？",
+          why: "调研最容易变成资料搜集。先明确它要支持的选择，才能判断哪些信息重要、哪些可以舍弃。",
+          roles: [
+            "严谨的行业研究分析师",
+            "竞争情报与商业分析专家",
+            "证据与来源审查者",
+            "面向决策者的研究顾问"
+          ],
+          options: [
+            "带来源和证据的调研报告",
+            "竞品横向对比表",
+            "给出关键洞察的决策摘要",
+            "可落地的机会与行动清单"
+          ],
+          formats: [
+            "一页结论 + 证据附录",
+            "完整报告，分章节呈现",
+            "竞品对比矩阵",
+            "洞察摘要 + 行动清单"
+          ],
+          constraints: [
+            "优先近 12 个月的资料",
+            "每个关键结论要列来源",
+            "只使用可核验的公开信息",
+            "需要区分事实、推断和建议",
+            "优先中文资料",
+            "必须包含反方观点",
+            "要标出信息来源的局限"
+          ],
+          success: [
+            "直接回答了核心问题",
+            "结论不依赖无法核验的数字",
+            "差异、机会和风险一眼能看懂",
+            "建议与现实条件能对上"
+          ],
+          contextNote: "说明要支持的决定、研究边界、已有资料和必须核验的时间范围。",
+          taskNote: "例如：只看近 12 个月；必须列来源；区分事实、推断和建议。",
+          formatNote: "例如：先一页结论，再给证据表；关键数字要能追溯。",
+          output: "先给一页结论，再展开证据。每个关键判断都标明依据；若资料不足，明确写出“未能确认”，不要用看似确定的措辞补齐空白。"
+        },
+        plan: {
+          title: "这份方案最后要落到多细？",
+          why: "方向、计划和执行清单的颗粒度完全不同。先确定它只是帮助决策，还是必须能让别人明天就开始做。",
+          roles: [
+            "有落地经验的策略负责人",
+            "项目经理式执行规划者",
+            "风险与资源配置顾问",
+            "增长或运营策划负责人"
+          ],
+          options: [
+            "一页纸方案，先帮助拍板",
+            "完整实施计划与时间表",
+            "可直接分工执行的任务清单",
+            "先列关键风险与备选路径"
+          ],
+          formats: [
+            "一页纸概览 + 实施细节",
+            "阶段计划 + 负责人 + 时间",
+            "任务分工表 + 依赖关系",
+            "方案对比 + 风险预案"
+          ],
+          constraints: [
+            "有硬性截止日期",
+            "预算或资源有限",
+            "需要跨团队协作",
+            "必须分阶段验收",
+            "不能增加额外人手",
+            "需要准备风险预案",
+            "尽量不打断现有节奏"
+          ],
+          success: [
+            "关键选择清楚，能快速拍板",
+            "每一步都有负责人和时间",
+            "资源配置说得通",
+            "风险有预案，能马上启动"
+          ],
+          contextNote: "说明业务背景、决策对象、现有资源、截止时间和不能突破的限制。",
+          taskNote: "例如：预算有限；不增加人手；必须分阶段验收。",
+          formatNote: "例如：一页纸先拍板；之后给阶段、负责人、时间和依赖。",
+          output: "先给方案概览和关键取舍，再展开阶段、负责人、时间与依赖。不要把“加强协作”“持续优化”这类空话当行动项。"
+        },
+        data: {
+          title: "你需要的是数据、判断，还是能复用的工具？",
+          why: "同一份数据可以做成清洗表、结论报告或分析脚本。交付物不同，处理深度和展示方式完全不同。",
+          roles: [
+            "严谨的数据分析师",
+            "商业洞察顾问",
+            "数据可视化专家",
+            "数据质量与可复核性审查者"
+          ],
+          options: [
+            "带结论的分析报告",
+            "清洗后的可用数据表",
+            "图表或可复用仪表盘",
+            "可以重复运行的处理脚本"
+          ],
+          formats: [
+            "结论先行 + 数据依据",
+            "可复核表格 + 计算说明",
+            "图表 + 关键洞察",
+            "处理脚本 + 使用说明"
+          ],
+          constraints: [
+            "必须保留原始数据",
+            "要说明清洗和处理步骤",
+            "关键数字必须可复核",
+            "数据需要脱敏",
+            "要特别解释异常值",
+            "只基于给出的数据判断",
+            "需要适配 Excel / 表格使用"
+          ],
+          success: [
+            "结论能直接支持一个决定",
+            "每个关键数字都能追溯到来源",
+            "图表一眼能看懂",
+            "异常、风险和局限都说明白"
+          ],
+          contextNote: "说明数据用途、使用对象、字段范围、隐私要求和已有数据质量。",
+          taskNote: "例如：保留原始数据；必须脱敏；只基于现有数据判断。",
+          formatNote: "例如：先结论，再证据、处理步骤；关键数字可复核。",
+          output: "先给最重要结论，再给证据、处理方法和可复核结果。明确哪些是数据事实、哪些是分析判断；不得编造缺失数据。"
+        },
+        visual: {
+          title: "这次要一张成品，还是一套可复用的视觉方案？",
+          why: "单张视觉、系列模板和完整规范的工作量完全不同。先明确交付范围，避免只收到一张“看起来不错”的图。",
+          roles: [
+            "资深视觉设计师",
+            "品牌艺术指导",
+            "信息设计专家",
+            "移动端界面设计师"
+          ],
+          options: [
+            "一张可直接使用的成品",
+            "一组风格一致的多尺寸版本",
+            "可复用的模板或组件",
+            "视觉方向提案与设计说明"
+          ],
+          formats: [
+            "单张成品 + 设计说明",
+            "多尺寸成套交付",
+            "视觉方向对比板",
+            "可复用模板 + 使用规则"
+          ],
+          constraints: [
+            "沿用现有品牌规范",
+            "需要适配指定平台尺寸",
+            "文字必须可编辑",
+            "需要浅色和深色版本",
+            "避免常见的 AI 渐变感",
+            "必须考虑无障碍对比度",
+            "需要保留足够留白"
+          ],
+          success: [
+            "第一眼就能传达主题",
+            "不同尺寸下都不失衡",
+            "视觉层级清楚，不靠堆素材",
+            "风格能继续延展，不只是一次性效果"
+          ],
+          contextNote: "说明用途、展示渠道、品牌资产、尺寸要求和必须规避的风格。",
+          taskNote: "例如：保留现有 logo；文字可编辑；避免常见 AI 渐变感。",
+          formatNote: "例如：主视觉 + 多尺寸；先给方向对比，再给推荐版本。",
+          output: "交付可实际使用的视觉方案，并说明尺寸、层级、色彩与延展方式。若只能生成图片，请同时给出可复现的完整视觉提示词或制作说明。"
+        },
+        general: {
+          title: "你希望 WorkBuddy 最后交给你什么？",
+          why: "先区分“给建议”和“交成品”。这一步会决定它需要探索、分析，还是直接做出可用的结果。",
+          roles: [
+            "资深领域专家",
+            "严谨的项目执行者",
+            "批判性思考顾问",
+            "面向交付的内容与质量审查者"
+          ],
+          options: [
+            "可直接使用的完整成品",
+            "分步骤的执行方案",
+            "多个方向供我比较",
+            "先给框架，再继续细化"
+          ],
+          formats: [
+            "直接给完整成品",
+            "先结论，再给执行步骤",
+            "多个方案对比",
+            "结果 + 自检与待确认项"
+          ],
+          constraints: [
+            "有时间限制",
+            "信息不能虚构",
+            "关键假设必须标注",
+            "尽量少问问题",
+            "需要可以直接执行",
+            "要保留后续调整空间",
+            "必须说明不确定性"
+          ],
+          success: [
+            "内容完整，不需要我再补脑",
+            "拿到后就能开始使用或执行",
+            "范围和风格没有跑偏",
+            "关键结论可以被验证"
+          ],
+          contextNote: "说明使用对象、为什么做、已有素材和现实限制。",
+          taskNote: "例如：必须包含哪些内容；哪些不能改；时间或资源限制是什么。",
+          formatNote: "例如：成品优先；需要多长；用表格、清单还是正文。",
+          output: "直接交付最能推进任务的结果，而不是只解释思路。先给成品或可执行方案，再补充关键依据、假设和后续选项。"
+        }
+      };
+
+      const refs = {
+        startView: document.getElementById("startView"),
+        workspaceView: document.getElementById("workspaceView"),
+        resultView: document.getElementById("resultView"),
+        rawPrompt: document.getElementById("rawPrompt"),
+        charCount: document.getElementById("charCount"),
+        startButton: document.getElementById("startButton"),
+        resumeBar: document.getElementById("resumeBar"),
+        resumeButton: document.getElementById("resumeButton"),
+        installButton: document.getElementById("installButton"),
+        headerRestart: document.getElementById("headerRestart"),
+        brandLink: document.getElementById("brandLink"),
+        historySection: document.getElementById("historySection"),
+        historyNote: document.getElementById("historyNote"),
+        historyList: document.getElementById("historyList"),
+        questionTitle: document.getElementById("questionTitle"),
+        questionWhy: document.getElementById("questionWhy"),
+        questionCount: document.getElementById("questionCount"),
+        typePill: document.getElementById("typePill"),
+        optionList: document.getElementById("optionList"),
+        answerNote: document.getElementById("answerNote"),
+        noteLabel: document.getElementById("noteLabel"),
+        backButton: document.getElementById("backButton"),
+        skipButton: document.getElementById("skipButton"),
+        nextButton: document.getElementById("nextButton"),
+        railSteps: Array.from(document.querySelectorAll(".rail-step")),
+        sourceSnippet: document.getElementById("sourceSnippet"),
+        bpContext: document.getElementById("bpContext"),
+        bpRole: document.getElementById("bpRole"),
+        bpTask: document.getElementById("bpTask"),
+        bpFormat: document.getElementById("bpFormat"),
+        bpAcceptance: document.getElementById("bpAcceptance"),
+        contextProgress: document.getElementById("contextProgress"),
+        contextFoot: document.getElementById("contextFoot"),
+        qualification: Array.from(document.querySelectorAll("#qualification span")),
+        qualificationText: document.getElementById("qualificationText"),
+        resultType: document.getElementById("resultType"),
+        resultDate: document.getElementById("resultDate"),
+        readyStamp: document.getElementById("readyStamp"),
+        scoreValue: document.getElementById("scoreValue"),
+        scoreNote: document.getElementById("scoreNote"),
+        resultQualification: Array.from(document.querySelectorAll("#resultQualification span")),
+        answerSummary: document.getElementById("answerSummary"),
+        assumptionPolicy: document.getElementById("assumptionPolicy"),
+        promptOutput: document.getElementById("promptOutput"),
+        promptCount: document.getElementById("promptCount"),
+        copyButton: document.getElementById("copyButton"),
+        downloadButton: document.getElementById("downloadButton"),
+        refineButton: document.getElementById("refineButton"),
+        toast: document.getElementById("toast")
+      };
+
+      function detectTaskType(text) {
+        const checks = [
+          ["build", /(网页|网站|应用|小程序|前端|后端|代码|程序|脚本|系统|工具|html|css|javascript|app|api|workflow|自动化|交互)/i],
+          ["data", /(数据|表格|excel|csv|统计|指标|报表|图表|分析.*(数据|销量|转化))/i],
+          ["visual", /(海报|视觉|logo|标志|banner|封面|插画|配色|排版|设计稿|ui\s*图|主视觉)/i],
+          ["content", /(文案|文章|写一篇|撰写|小红书|公众号|短视频|脚本|口播|邮件|周报|发言稿|标题|内容)/i],
+          ["research", /(调研|竞品|市场|研究|搜集|访谈|行业|趋势|资料|报告)/i],
+          ["plan", /(计划|方案|规划|行程|策略|路线图|排期|安排|怎么实现|落地)/i]
+        ];
+        for (const [type, pattern] of checks) {
+          if (pattern.test(text)) return type;
+        }
+        return "general";
+      }
+
+      function buildQuestions(type) {
+        const blueprint = taskBlueprints[type] || taskBlueprints.general;
+        return [
+          {
+            id: "q1",
+            key: "context",
+            tag: "C · 语境",
+            title: "这件事发生在什么使用现场？",
+            why: "Context 不是背景故事。它决定 WorkBuddy 该优先服务谁、为什么要做，以及哪些现实条件不能被忽略。",
+            mode: "single",
+            options: [
+              "我自己，用来快速做决定",
+              "团队内部，照着它执行",
+              "客户或领导，用来验收拍板",
+              "公开受众，会直接看到或使用"
+            ],
+            noteLabel: "补充背景、已有素材和必须守住的现实条件",
+            placeholder: blueprint.contextNote
+          },
+          {
+            id: "q2",
+            key: "role",
+            tag: "R · 角色",
+            title: "WorkBuddy 应该以什么专业身份介入？",
+            why: "Role 决定模型从哪里发力。是偏策略、偏实现、偏审美还是偏审查，会直接影响它先做什么、舍弃什么。",
+            mode: "single",
+            options: blueprint.roles,
+            noteLabel: "更希望它优先关注什么？",
+            placeholder: "例如：先保证可执行，再兼顾审美；不要只给建议。"
+          },
+          {
+            id: "q3",
+            key: "task",
+            tag: "T · 任务",
+            title: blueprint.title,
+            why: blueprint.why,
+            mode: "single",
+            options: blueprint.options,
+            noteLabel: "硬性边界、已有素材或必须包含的内容",
+            placeholder: blueprint.taskNote
+          },
+          {
+            id: "q4",
+            key: "format",
+            tag: "F · 格式",
+            title: "结果要以什么形式和结构交付？",
+            why: "Format 决定输出能不能被直接使用。同样的内容，是成品、对比稿、表格还是分阶段方案，工作量和使用方式完全不同。",
+            mode: "single",
+            options: blueprint.formats,
+            noteLabel: "结构、篇幅、粒度或展示方式",
+            placeholder: blueprint.formatNote
+          },
+          {
+            id: "q5",
+            key: "acceptance",
+            tag: "A · 验收",
+            title: "出现什么信号时，你会说“就是这个”？",
+            why: "验收线决定 WorkBuddy 在哪里停手。与其写“做得专业一点”，不如说清楚什么现象代表它真的完成了。",
+            mode: "single",
+            options: blueprint.success,
+            noteLabel: "再给一个具体判断标准（场景、数量或底线）",
+            placeholder: "例如：同事拿到后能在 3 分钟内完成周报，且不需要我再解释。"
+          }
+        ];
+      }
+
+      function emptyAnswer() {
+        return { choices: [], note: "", skipped: false };
+      }
+
+      function getAnswer(id) {
+        return app.answers[id] || emptyAnswer();
+      }
+
+      function hasAnswer(id) {
+        const answer = getAnswer(id);
+        return !answer.skipped && (answer.choices.length > 0 || answer.note.trim().length > 0);
+      }
+
+      function answerDisplay(id, fallback = "待确认") {
+        const answer = getAnswer(id);
+        if (!hasAnswer(id)) return fallback;
+        return [...answer.choices, answer.note.trim()].filter(Boolean).join("；");
+      }
+
+      function renderQuestion() {
+        const question = app.questions[app.currentStep];
+        const answer = getAnswer(question.id);
+        refs.questionTitle.textContent = question.title;
+        refs.questionWhy.textContent = question.why;
+        refs.questionCount.textContent = `${question.tag} · QUESTION ${String(app.currentStep + 1).padStart(2, "0")} / ${String(app.questions.length).padStart(2, "0")}`;
+        refs.typePill.textContent = `识别为：${taskLabels[app.taskType]}`;
+        refs.noteLabel.textContent = question.noteLabel;
+        refs.answerNote.placeholder = question.placeholder;
+        refs.answerNote.value = answer.note;
+        refs.optionList.innerHTML = "";
+
+        question.options.forEach((option, index) => {
+          const selected = answer.choices.includes(option);
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "option-button";
+          button.setAttribute("aria-pressed", String(selected));
+          button.innerHTML = `<span class="option-mark">${selected ? "✓" : String(index + 1).padStart(2, "0")}</span><span>${escapeHtml(option)}</span>`;
+          button.addEventListener("click", () => {
+            const current = getAnswer(question.id);
+            current.skipped = false;
+            if (question.mode === "single") {
+              current.choices = current.choices[0] === option ? [] : [option];
+            } else if (current.choices.includes(option)) {
+              current.choices = current.choices.filter((choice) => choice !== option);
+            } else {
+              current.choices.push(option);
+            }
+            app.answers[question.id] = current;
+            renderQuestion();
+            renderBlueprint();
+            persist();
+          });
+          refs.optionList.appendChild(button);
+        });
+
+        refs.backButton.disabled = app.currentStep === 0;
+        refs.skipButton.textContent = app.currentStep === app.questions.length - 1
+          ? "不确定，也让 WorkBuddy 自己判断"
+          : "不确定，交给 WorkBuddy 判断";
+        refs.nextButton.innerHTML = app.currentStep === app.questions.length - 1
+          ? '生成完整提示词 <span class="arrow">→</span>'
+          : '下一题 <span class="arrow">→</span>';
+
+        refs.railSteps.forEach((step, index) => {
+          step.removeAttribute("data-state");
+          if (index < app.currentStep) step.dataset.state = "done";
+          if (index === app.currentStep) step.dataset.state = "active";
+        });
+
+        renderBlueprint();
+      }
+
+      function renderBlueprint() {
+        const answeredCount = app.questions.filter((question) => hasAnswer(question.id)).length;
+        refs.sourceSnippet.textContent = app.rawPrompt;
+        refs.contextProgress.textContent = `${answeredCount} / ${app.questions.length}`;
+
+        setBlueprintValue(refs.bpContext, answerDisplay("q1", "等待回答"));
+        setBlueprintValue(refs.bpRole, answerDisplay("q2", "等待回答"));
+        setBlueprintValue(refs.bpTask, answerDisplay("q3", "等待回答"));
+        setBlueprintValue(refs.bpFormat, answerDisplay("q4", "等待回答"));
+        setBlueprintValue(refs.bpAcceptance, answerDisplay("q5", "等待回答"));
+
+        refs.qualification.forEach((bar, index) => {
+          bar.classList.toggle("is-on", hasAnswer(app.questions[index] ? app.questions[index].id : `q${index + 1}`));
+        });
+        refs.qualificationText.textContent = answeredCount === 0
+          ? "还没确认关键项；可以先从最影响结果的一项开始。"
+          : answeredCount === app.questions.length
+            ? "C / R / T / F 与验收线都已有信号，可以生成执行提示词。"
+            : `已确认 ${answeredCount} 个关键项，还有 ${app.questions.length - answeredCount} 个会留给 WorkBuddy 判断。`;
+
+        if (answeredCount === app.questions.length) {
+          refs.contextFoot.textContent = "需求骨架完整。生成时会保留原话、边界和验收信号。";
+        } else if (answeredCount > 0) {
+          refs.contextFoot.textContent = "未确认项会明确标记，不会让 WorkBuddy 把猜测当事实。";
+        } else {
+          refs.contextFoot.textContent = "先回答会改变交付方向的问题，细枝末节留给执行阶段。";
+        }
+      }
+
+      function setBlueprintValue(element, value) {
+        const isEmpty = value === "等待回答";
+        element.textContent = value;
+        element.classList.toggle("is-empty", isEmpty);
+        element.classList.toggle("is-filled", !isEmpty);
+      }
+
+      function syncCurrentNote() {
+        const question = app.questions[app.currentStep];
+        if (!question) return;
+        const answer = getAnswer(question.id);
+        answer.note = refs.answerNote.value.slice(0, 500);
+        answer.skipped = false;
+        app.answers[question.id] = answer;
+        renderBlueprint();
+        persist();
+      }
+
+      function skipCurrentQuestion() {
+        const question = app.questions[app.currentStep];
+        app.answers[question.id] = { choices: [], note: "", skipped: true };
+        if (app.currentStep < app.questions.length - 1) {
+          app.currentStep += 1;
+          renderQuestion();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          persist();
+        } else {
+          showResults();
+        }
+      }
+
+      function goNext() {
+        syncCurrentNote();
+        if (app.currentStep < app.questions.length - 1) {
+          app.currentStep += 1;
+          renderQuestion();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          persist();
+        } else {
+          showResults();
+        }
+      }
+
+      function goBack() {
+        if (app.currentStep === 0) return;
+        syncCurrentNote();
+        app.currentStep -= 1;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        persist();
+      }
+
+      function startInterview() {
+        const raw = refs.rawPrompt.value.trim();
+        if (raw.length < 4) {
+          refs.rawPrompt.focus();
+          showToast("先写一句你真正想做的任务");
+          return;
+        }
+        app.rawPrompt = raw;
+        app.taskType = detectTaskType(raw);
+        app.questions = buildQuestions(app.taskType);
+        app.answers = {};
+        app.currentStep = 0;
+        app.sessionId = createId();
+        app.completed = false;
+        app.lastPrompt = "";
+        app.savedAt = Date.now();
+        showScreen("workspace");
+        renderQuestion();
+        persist();
+        refs.questionTitle.focus?.();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function showResults(savedPrompt = "") {
+        const score = calculateScore();
+        const answeredCount = app.questions.filter((question) => hasAnswer(question.id)).length;
+        refs.resultType.textContent = taskLabels[app.taskType];
+        refs.resultDate.textContent = formatDate(new Date());
+        refs.readyStamp.textContent = answeredCount === app.questions.length
+          ? "准备交给 WorkBuddy"
+          : "可生成，建议补充";
+        refs.scoreValue.textContent = String(score);
+        refs.scoreNote.textContent = score >= 88
+          ? "RTFC 四层与验收线都有明确信号。WorkBuddy 可以直接执行，遇到小空白也有清晰的处理规则。"
+          : score >= 72
+            ? "核心方向已经清楚。未确认部分会在提示词中明确标出，不会让模型自行补成事实。"
+            : "方向已经成形，但仍有会改变结果的信息缺口。建议交给 WorkBuddy 先问，或返回补充。";
+        refs.resultQualification.forEach((bar, index) => {
+          const question = app.questions[index];
+          bar.classList.toggle("is-on", question ? hasAnswer(question.id) : false);
+        });
+
+        refs.answerSummary.innerHTML = "";
+        [
+          ["C · 语境", "q1"],
+          ["R · 角色", "q2"],
+          ["T · 任务", "q3"],
+          ["F · 格式", "q4"],
+          ["A · 验收", "q5"]
+        ].forEach(([label, id]) => {
+          const row = document.createElement("div");
+          row.className = "answer-summary-row";
+          const dt = document.createElement("dt");
+          const dd = document.createElement("dd");
+          const editButton = document.createElement("button");
+          editButton.type = "button";
+          editButton.className = "edit-answer";
+          editButton.textContent = "修改";
+          editButton.setAttribute("aria-label", `修改${label}`);
+          editButton.addEventListener("click", () => editAnswer(Number(id.slice(1)) - 1));
+          dt.append(document.createTextNode(label), editButton);
+          const value = answerDisplay(id, "未确认，交给 WorkBuddy 追问");
+          dd.textContent = value;
+          dd.classList.toggle("is-empty", !hasAnswer(id));
+          row.append(dt, dd);
+          refs.answerSummary.appendChild(row);
+        });
+
+        refs.assumptionPolicy.value = app.promptPolicy;
+        refs.promptOutput.value = savedPrompt || generatePrompt(answeredCount);
+        app.lastPrompt = refs.promptOutput.value;
+        app.completed = true;
+        updatePromptCount();
+        showScreen("result");
+        persist();
+        saveHistorySnapshot(score, answeredCount);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function calculateScore() {
+        const answeredCount = app.questions.filter((question) => hasAnswer(question.id)).length;
+        if (answeredCount === app.questions.length) return 100;
+
+        const rawSignal = Math.min(16, Math.round(app.rawPrompt.length / 4));
+        const noteSignal = app.questions.reduce((sum, question) => {
+          const answer = getAnswer(question.id);
+          if (!hasAnswer(question.id)) return sum;
+          return sum + Math.min(4, Math.ceil(answer.note.length / 32));
+        }, 0);
+        const baseByCompletion = [10, 28, 44, 60, 76, 86][answeredCount] || 86;
+        return Math.min(99, baseByCompletion + Math.min(rawSignal, 12) + noteSignal);
+      }
+
+      function generatePrompt(answeredCount) {
+        const blueprint = taskBlueprints[app.taskType];
+        const title = summarizeTitle(app.rawPrompt);
+        const context = confirmedOrPending("q1");
+        const role = confirmedOrPending("q2", "采用最适合该任务的资深专家视角；以直接推进交付为优先，而不是只给泛泛建议。");
+        const task = confirmedOrPending("q3");
+        const format = confirmedOrPending("q4", "直接交付最可用的成品；先给结果，再补充必要说明、假设和待确认项。");
+        const acceptance = confirmedOrPending("q5", "以结果可直接使用、关键内容完整、重要假设均被明确标注作为默认验收标准。");
+        const policyText = {
+          ask: "如果缺失信息会明显改变交付方向，先提出不超过 3 个关键问题；其余细节可做最小必要假设，并明确标注。",
+          assume: "对不影响核心方向的缺失信息做合理假设，并在结果开头用“假设”单列；不要把假设写成已验证事实。",
+          deliver: "先按当前信息给出最佳可用结果，不要因小空白停住；在结果末尾单列“待确认项”和它们可能造成的影响。"
+        }[app.promptPolicy];
+
+        const unknownLine = answeredCount < 5
+          ? "标注为“未确认”的内容不得被补写成事实。若缺口会影响方向，按下方信息不足规则处理。"
+          : "当前关键信息已确认；执行时仍需区分事实、判断和假设。";
+
+        return `# WorkBuddy RTFC 执行 Brief
+
+## 0. BRIEF META
+- 任务名称：${title}
+- 任务类型：${taskLabels[app.taskType]}
+- 提示词框架：RTFC（Role / Task / Format / Context）+ Acceptance
+
+## R - Role / 角色
+
+以下面这个专业身份介入任务，并用该角色的判断方式主动做取舍：
+
+${role}
+
+## T - Task / 任务
+
+${task}
+
+执行时优先完成核心任务；原始需求、已知素材和硬性边界都不能被忽略。遇到范围冲突时，先保住最能满足使用现场的部分。
+
+## F - Format / 格式
+
+${format}
+
+交付格式补充要求：${blueprint.output}
+
+## C - Context / 语境
+
+### 原始需求（原话，不可忽略）
+${app.rawPrompt}
+
+### 使用现场
+${context}
+
+## A - Acceptance / 验收
+
+${acceptance}
+
+## EXECUTION PROTOCOL / 执行协议
+1. 先直接推进任务，优先交付最能解决问题的成品或可执行结果，不要只解释“可以怎么做”。
+2. 先按 R 角色进行专业判断，再用 T 完成任务、用 F 组织输出、用 C 校验语境，最后逐条通过 A 验收。
+3. 所有关键结论都要能落到具体内容、步骤、文件或画面，避免使用“高级感”“专业”“高效”等无法验收的形容词代替实际工作。
+4. ${unknownLine}
+5. 信息不足时：${policyText}
+6. 不得虚构来源、数据、用户反馈、产品功能或已完成的验证。无法确认时，明确写“未确认”。
+
+在最终结果末尾补充：
+- 关键假设（如有）
+- 未覆盖或待确认项（如有）
+- 你认为最值得继续优化的一处，并说明原因
+
+## PRE-DELIVERY CHECK / 交付前自检
+- 是否真正回应了原始需求，而不只是回答了字面问题？
+- 是否保持了 R 所定义的专业视角，而不是退回通用回答？
+- 所有硬性边界是否被遵守？
+- 是否满足 F 的格式要求，并逐项通过 A 的验收？
+- 哪些地方仍可能因信息不足而产生偏差，是否已明确说明？`;
+      }
+
+      function confirmedOrPending(id, fallback = "未确认。不要编造关键事实；若该项会改变交付方向，先向用户追问。") {
+        const answer = getAnswer(id);
+        if (!hasAnswer(id)) return fallback;
+        const parts = [];
+        if (answer.choices.length) {
+          parts.push(`已选择：${answer.choices.join("；")}`);
+        }
+        if (answer.note.trim()) {
+          parts.push(`补充说明：${answer.note.trim()}`);
+        }
+        return parts.join("\n");
+      }
+
+      function updatePromptCount() {
+        refs.promptCount.textContent = `${refs.promptOutput.value.length.toLocaleString("zh-CN")} 字符`;
+      }
+
+      function showScreen(name) {
+        refs.startView.hidden = name !== "start";
+        refs.workspaceView.hidden = name !== "workspace";
+        refs.resultView.hidden = name !== "result";
+        refs.headerRestart.hidden = name === "start";
+      }
+
+      function resetApp(confirmFirst = true) {
+        if (confirmFirst && !window.confirm("清空当前草稿并新建任务？历史记录会保留。")) return;
+        localStorage.removeItem(STORAGE_KEY);
+        app.rawPrompt = "";
+        app.taskType = "general";
+        app.questions = [];
+        app.answers = {};
+        app.currentStep = 0;
+        app.promptPolicy = "ask";
+        app.sessionId = "";
+        app.completed = false;
+        app.lastPrompt = "";
+        refs.rawPrompt.value = "";
+        refs.charCount.textContent = "0";
+        refs.resumeBar.hidden = true;
+        showScreen("start");
+        refs.rawPrompt.focus();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function persist() {
+        if (!app.rawPrompt) return;
+        app.savedAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
+        } catch (error) {
+          // The app remains fully usable when storage is unavailable.
+        }
+      }
+
+      function restoreSavedDraft() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (!saved || !saved.rawPrompt || !Array.isArray(saved.questions)) return;
+          Object.assign(app, saved);
+          app.answers = app.answers || {};
+          app.sessionId = app.sessionId || createId();
+          app.completed = Boolean(app.completed);
+          app.lastPrompt = app.lastPrompt || "";
+          app.currentStep = Math.min(Math.max(Number(app.currentStep) || 0, 0), app.questions.length - 1);
+          refs.resumeBar.hidden = false;
+        } catch (error) {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
+
+      function resumeDraft() {
+        if (!app.questions.length) return;
+        refs.rawPrompt.value = app.rawPrompt;
+        refs.charCount.textContent = String(app.rawPrompt.length);
+        if (app.completed && app.lastPrompt) {
+          showResults(app.lastPrompt);
+        } else {
+          showScreen("workspace");
+          renderQuestion();
+        }
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function createId() {
+        return window.crypto?.randomUUID?.()
+          || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      function loadHistory() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+          if (!Array.isArray(saved)) return [];
+          return saved
+            .filter((entry) => entry && entry.rawPrompt && entry.prompt)
+            .slice(0, HISTORY_LIMIT);
+        } catch (error) {
+          localStorage.removeItem(HISTORY_KEY);
+          return [];
+        }
+      }
+
+      function persistHistory() {
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(historyEntries));
+        } catch (error) {
+          // History is a convenience; the current Brief remains usable.
+        }
+      }
+
+      function saveHistorySnapshot(score, answeredCount) {
+        if (!app.rawPrompt || !refs.promptOutput.value) return;
+        app.sessionId = app.sessionId || createId();
+        const existing = historyEntries.find((entry) => entry.id === app.sessionId);
+        const snapshot = {
+          id: app.sessionId,
+          schemaVersion: 2,
+          rawPrompt: app.rawPrompt,
+          taskType: app.taskType,
+          answers: JSON.parse(JSON.stringify(app.answers)),
+          currentStep: app.currentStep,
+          promptPolicy: app.promptPolicy,
+          prompt: refs.promptOutput.value,
+          score,
+          answeredCount,
+          createdAt: existing?.createdAt || Date.now(),
+          updatedAt: Date.now()
+        };
+        historyEntries = [
+          snapshot,
+          ...historyEntries.filter((entry) => entry.id !== app.sessionId)
+        ].slice(0, HISTORY_LIMIT);
+        app.lastPrompt = refs.promptOutput.value;
+        persistHistory();
+        renderHistory();
+      }
+
+      function renderHistory() {
+        refs.historyList.innerHTML = "";
+        refs.historySection.hidden = historyEntries.length === 0;
+        refs.historyNote.textContent = `本机保存 · ${historyEntries.length} / ${HISTORY_LIMIT} 份`;
+
+        historyEntries.forEach((entry) => {
+          const item = document.createElement("article");
+          item.className = "history-item";
+
+          const copyWrap = document.createElement("div");
+          copyWrap.className = "history-item-copy";
+
+          const meta = document.createElement("div");
+          meta.className = "history-item-meta";
+          const type = document.createElement("span");
+          type.className = "history-type";
+          type.textContent = taskLabels[entry.taskType] || taskLabels.general;
+          const time = document.createElement("time");
+          time.dateTime = new Date(entry.updatedAt).toISOString();
+          time.textContent = formatHistoryDate(entry.updatedAt);
+          const score = document.createElement("span");
+          score.textContent = `${entry.score || 0} 分`;
+          meta.append(type, time, score);
+
+          const title = document.createElement("h3");
+          title.className = "history-item-title";
+          title.textContent = summarizeTitle(entry.rawPrompt);
+          title.title = entry.rawPrompt;
+          copyWrap.append(meta, title);
+
+          const actions = document.createElement("div");
+          actions.className = "history-actions";
+          const openButton = document.createElement("button");
+          openButton.type = "button";
+          openButton.className = "history-action";
+          openButton.textContent = "打开";
+          openButton.setAttribute("aria-label", `打开：${summarizeTitle(entry.rawPrompt)}`);
+          openButton.addEventListener("click", () => openHistoryEntry(entry.id));
+          const copyButton = document.createElement("button");
+          copyButton.type = "button";
+          copyButton.className = "history-action";
+          copyButton.textContent = "复制";
+          copyButton.setAttribute("aria-label", `复制提示词：${summarizeTitle(entry.rawPrompt)}`);
+          copyButton.addEventListener("click", () => copyHistoryEntry(entry.id));
+          actions.append(openButton, copyButton);
+
+          item.append(copyWrap, actions);
+          refs.historyList.appendChild(item);
+        });
+      }
+
+      function openHistoryEntry(id) {
+        const entry = historyEntries.find((item) => item.id === id);
+        if (!entry) return;
+        const isLegacy = entry.schemaVersion !== 2;
+        app.rawPrompt = entry.rawPrompt;
+        app.taskType = entry.taskType;
+        app.questions = buildQuestions(entry.taskType);
+        app.answers = isLegacy
+          ? migrateLegacyAnswers(entry.answers)
+          : JSON.parse(JSON.stringify(entry.answers || {}));
+        app.currentStep = Math.min(app.questions.length - 1, Math.max(0, Number(entry.currentStep) || 0));
+        app.promptPolicy = entry.promptPolicy || "ask";
+        app.sessionId = entry.id;
+        app.completed = true;
+        app.lastPrompt = isLegacy ? "" : entry.prompt;
+        refs.rawPrompt.value = entry.rawPrompt;
+        refs.charCount.textContent = String(entry.rawPrompt.length);
+        showResults(isLegacy ? "" : entry.prompt);
+      }
+
+      function migrateLegacyAnswers(answers = {}) {
+        const oldDeliverable = answers.q1 || emptyAnswer();
+        const oldAudience = answers.q2 || emptyAnswer();
+        const oldConstraints = answers.q3 || emptyAnswer();
+        const oldSuccess = answers.q4 || emptyAnswer();
+        return {
+          q1: {
+            choices: [...(oldAudience.choices || [])],
+            note: oldAudience.note || "",
+            skipped: false
+          },
+          q2: emptyAnswer(),
+          q3: {
+            choices: [...(oldDeliverable.choices || [])],
+            note: [
+              oldDeliverable.note,
+              ...(oldConstraints.choices || []),
+              oldConstraints.note
+            ].filter(Boolean).join("；"),
+            skipped: false
+          },
+          q4: emptyAnswer(),
+          q5: {
+            choices: [...(oldSuccess.choices || [])],
+            note: oldSuccess.note || "",
+            skipped: false
+          }
+        };
+      }
+
+      async function copyHistoryEntry(id) {
+        const entry = historyEntries.find((item) => item.id === id);
+        if (!entry) return;
+        try {
+          await navigator.clipboard.writeText(entry.prompt);
+          showToast("历史提示词已复制");
+        } catch (error) {
+          showToast("复制失败，请先打开这份记录");
+        }
+      }
+
+      function summarizeTitle(text) {
+        const cleaned = text.replace(/\s+/g, " ").replace(/^[，。,.!?！？：:\s]+/, "").trim();
+        return cleaned.length > 30 ? `${cleaned.slice(0, 30)}…` : cleaned;
+      }
+
+      function formatHistoryDate(value) {
+        return new Intl.DateTimeFormat("zh-CN", {
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        }).format(new Date(value || Date.now()));
+      }
+
+      function formatDate(date) {
+        return new Intl.DateTimeFormat("zh-CN", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).format(date).replaceAll("/", ".");
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      let toastTimer = null;
+      function showToast(message) {
+        refs.toast.textContent = message;
+        refs.toast.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => refs.toast.classList.remove("is-visible"), 1900);
+      }
+
+      async function copyPrompt() {
+        const text = refs.promptOutput.value;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("完整提示词已复制");
+        } catch (error) {
+          refs.promptOutput.focus();
+          refs.promptOutput.select();
+          const copied = document.execCommand("copy");
+          showToast(copied ? "完整提示词已复制" : "请手动复制已选中的内容");
+        }
+      }
+
+      function downloadPrompt() {
+        const blob = new Blob([refs.promptOutput.value], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `workbuddy-brief-${new Date().toISOString().slice(0, 10)}.md`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 500);
+        showToast("Markdown 文件已生成");
+      }
+
+      function editAnswer(index) {
+        if (!app.questions[index]) return;
+        app.currentStep = index;
+        app.completed = false;
+        app.lastPrompt = "";
+        showScreen("workspace");
+        renderQuestion();
+        refs.answerNote.focus();
+        persist();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function refineLastAnswer() {
+        editAnswer(app.questions.length - 1);
+      }
+
+      refs.rawPrompt.addEventListener("input", () => {
+        refs.charCount.textContent = String(refs.rawPrompt.value.length);
+        refs.startButton.disabled = refs.rawPrompt.value.trim().length < 4;
+      });
+
+      refs.rawPrompt.addEventListener("keydown", (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+          event.preventDefault();
+          startInterview();
+        }
+      });
+
+      refs.startButton.addEventListener("click", startInterview);
+      refs.answerNote.addEventListener("input", syncCurrentNote);
+      refs.nextButton.addEventListener("click", () => goNext(false));
+      refs.backButton.addEventListener("click", goBack);
+      refs.skipButton.addEventListener("click", skipCurrentQuestion);
+      refs.resumeButton.addEventListener("click", resumeDraft);
+      refs.headerRestart.addEventListener("click", () => resetApp(true));
+      refs.brandLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (refs.workspaceView.hidden && refs.resultView.hidden) return;
+        if (window.confirm("返回首页？当前内容已自动保存为草稿。")) {
+          showScreen("start");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+
+      document.querySelectorAll("[data-example]").forEach((button) => {
+        button.addEventListener("click", () => {
+          refs.rawPrompt.value = button.dataset.example;
+          refs.charCount.textContent = String(refs.rawPrompt.value.length);
+          refs.startButton.disabled = false;
+          refs.rawPrompt.focus();
+        });
+      });
+
+      let promptSaveTimer = null;
+      refs.promptOutput.addEventListener("input", () => {
+        updatePromptCount();
+        app.lastPrompt = refs.promptOutput.value;
+        clearTimeout(promptSaveTimer);
+        promptSaveTimer = setTimeout(() => {
+          persist();
+          const answeredCount = app.questions.filter((question) => hasAnswer(question.id)).length;
+          saveHistorySnapshot(calculateScore(), answeredCount);
+        }, 350);
+      });
+      refs.copyButton.addEventListener("click", copyPrompt);
+      refs.downloadButton.addEventListener("click", downloadPrompt);
+      refs.refineButton.addEventListener("click", refineLastAnswer);
+      refs.assumptionPolicy.addEventListener("change", () => {
+        app.promptPolicy = refs.assumptionPolicy.value;
+        const answeredCount = app.questions.filter((question) => hasAnswer(question.id)).length;
+        refs.promptOutput.value = generatePrompt(answeredCount);
+        app.lastPrompt = refs.promptOutput.value;
+        updatePromptCount();
+        persist();
+        saveHistorySnapshot(calculateScore(), answeredCount);
+        showToast("信息不足时的处理方式已更新");
+      });
+
+      let deferredInstallPrompt = null;
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        refs.installButton.textContent = "安装到手机";
+      });
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        refs.installButton.textContent = "已安装";
+        showToast("追问局已安装到设备");
+      });
+      refs.installButton.addEventListener("click", async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          return;
+        }
+        if (window.matchMedia("(display-mode: standalone)").matches) {
+          showToast("正在独立应用模式中运行");
+          return;
+        }
+        showToast("iPhone：分享 → 添加到主屏幕；Android：菜单 → 安装应用");
+      });
+
+      if (window.matchMedia("(display-mode: standalone)").matches) {
+        refs.installButton.textContent = "已安装";
+      }
+
+      historyEntries = loadHistory();
+      renderHistory();
+      restoreSavedDraft();
+      refs.startButton.disabled = refs.rawPrompt.value.trim().length < 4;
+
+      if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js")
+            .then((registration) => registration.update())
+            .catch(() => {
+              // Online use remains available if offline caching cannot be enabled.
+            });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

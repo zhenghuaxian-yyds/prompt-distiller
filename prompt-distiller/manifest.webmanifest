@@ -1,0 +1,20 @@
+{
+  "name": "追问局 · Prompt Distiller",
+  "short_name": "追问局",
+  "description": "用 RTFC 框架与验收线，把普通需求提炼成可直接交给 WorkBuddy 执行的完整提示词。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3efe6",
+  "theme_color": "#f3efe6",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

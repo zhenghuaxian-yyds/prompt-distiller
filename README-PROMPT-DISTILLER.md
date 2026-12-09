@@ -1,29 +1,30 @@
-# 追问局 · Prompt Distiller（保留项目）
+# 追问局 · Prompt Distiller RTFC
 
-> 主入口现已升级为“吉小珠”校园问答助手。如需访问原项目，请打开 `prompt-distiller.html?legacy=1`。
+独立入口：<https://zhenghuaxian-yyds.github.io/prompt-distiller/prompt-distiller/>
 
-把一句普通需求，通过四个关键问题提炼成可直接交给 WorkBuddy 执行的完整提示词。
+兼容旧书签：<https://zhenghuaxian-yyds.github.io/prompt-distiller/prompt-distiller.html?legacy=1>
+
+把一句普通需求，通过 Context、Role、Task、Format 与验收线，提炼成可直接交给 WorkBuddy 执行的 RTFC 完整提示词。
 
 ## 使用
 
-打开 GitHub Pages 地址后：
-
-1. 输入你的原始需求。
-2. 回答四个与任务类型匹配的问题。
+1. 输入原始需求。
+2. 按 C 语境 → R 角色 → T 任务 → F 格式 → A 验收完成追问。
 3. 复制生成的完整提示词，交给 WorkBuddy。
 
-网页数据只保存在当前浏览器的 `localStorage` 中。安装为 PWA 后，曾经访问过的界面和核心功能可以离线使用。
+网页数据只保存在当前浏览器的 `localStorage` 中。独立入口拥有自己的 manifest 与 Service Worker，不会覆盖主站的离线缓存。
 
-## V1.1
+## V1.2
 
-- 自动保存最近 8 份完整提示词，可重新打开或直接复制。
-- 结果页四个关键字段均可单独返回修改。
-- 刷新后可直接恢复到已完成的 Brief。
-- 增加“安装到手机”入口与独立应用模式。
+- 深度接入 RTFC：先补语境，再定义专业角色、核心任务和交付格式。
+- 最终提示词按 R / T / F / C 分层组织，并增加 A 验收与逐层执行协议。
+- 不同任务类型会给出不同的角色和格式建议。
+- 保留历史记录、单项答案修改、完成态恢复和安装到桌面。
+- 旧版历史会自动迁移；缺失的角色和格式会明确标记为待确认。
 
 ## 文件
 
-- `prompt-distiller.html`：完整应用
-- `manifest.webmanifest`：PWA 安装配置
-- `sw.js`：离线缓存
-- `icon.svg`：应用图标
+- `prompt-distiller/index.html`：完整应用
+- `prompt-distiller/manifest.webmanifest`：独立 PWA 配置
+- `prompt-distiller/sw.js`：独立离线缓存
+- `prompt-distiller/icon.svg`：应用图标
