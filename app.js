@@ -2894,7 +2894,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit2", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit3", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
