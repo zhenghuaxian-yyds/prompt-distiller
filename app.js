@@ -30,7 +30,7 @@
   const MAX_CONTEXT_TURNS = 4;
   const MAX_CONTEXT_PAYLOAD_LENGTH = 1800;
   const MAX_LOCAL_REFERENCE_LENGTH = 700;
-  const AI_RATE_LIMIT_MAX = 6;
+  const AI_RATE_LIMIT_MAX = 30;
   const AI_RATE_LIMIT_WINDOW = 60_000;
   const AI_REQUEST_TIMEOUT = 8_000;
   const DEFAULT_SOURCE_POLICY = {
@@ -868,10 +868,50 @@
       followups: ["宿舍可以自选吗？", "宿舍门禁几点？", "住宿费多少钱？"]
     },
     {
+      id: "credit-shortfall",
+      test: /学分(?:不够|不足|差|缺).*(?:怎么办|怎么补|如何)|怎么.*补学分|补学分/,
+      title: "学分不足",
+      body: `<p>学分不足时，通常要先核对本专业培养方案还缺哪些课程或模块，再按教务处安排补修、重修或通过认可的替代课程取得学分。</p><p>能否用其他课程或转专业前的课程抵免，需要由学院和教务处审核，不能根据课程名称自行判断。</p>`,
+      source: "课程学分不足处理通用说明 · 具体以教务处和培养方案为准",
+      sourceKind: "experience",
+      links: [["官网检索教务通知", official.jwc]],
+      followups: ["转专业后学分怎么认定？", "重修怎么报名？", "毕业需要多少学分？"]
+    },
+    {
+      id: "credit-tuition",
+      test: /学分制|按学分收费|每学分.*(?:钱|费用)|学分费/,
+      title: "学分制与收费",
+      body: `<p>目前掌握的学校公开资料不足以确认珠海科技学院是否按学分单独收费，以及每学分对应多少费用，因此不能把其他高校的学分制收费标准套用到珠科。</p><p>应查看本专业培养方案、录取通知书和财务缴费通知，或直接向学校财务、教务处核实。</p>`,
+      source: "学分制收费咨询边界 · 具体以学校财务和教务通知为准",
+      sourceKind: "experience",
+      links: [["官网检索教务通知", official.jwc], ["学校官网", official.home]],
+      followups: ["学费多少钱？", "住宿费多少钱？", "学分不够怎么办？"]
+    },
+    {
+      id: "gpa-policy",
+      test: /(?:绩点|GPA).*(?:怎么算|如何计算|算法|换算|怎么计算)/,
+      title: "绩点计算",
+      body: `<p>绩点算法通常与课程成绩、学分权重和学校具体换算表有关。当前资料没有珠海科技学院最新完整换算规则，不能替学校给出一个通用公式。</p><p>请以学生手册、教务系统绩点说明或教务处通知为准；如果对个人成绩有疑问，应携带课程信息联系学院教务老师复核。</p>`,
+      source: "绩点计算咨询边界 · 具体以学校教务系统说明为准",
+      sourceKind: "experience",
+      links: [["官网检索教务通知", official.jwc]],
+      followups: ["绩点3.0能拿奖学金吗？", "成绩怎么查？", "挂科影响毕业吗？"]
+    },
+    {
+      id: "exam-discipline",
+      test: /作弊|违纪|处分|学术不端/,
+      title: "考试违纪处分",
+      body: `<p>考试作弊、违纪和学术不端可能涉及课程成绩处理、纪律处分甚至更严重后果，但具体认定和处分档次必须以学校学生手册、考试规定和正式处理程序为准。</p><p>这类问题不适合用“一般高校通常怎样”来推断珠海科技学院的具体结论。建议尽快联系辅导员或教务处，并保留正式通知和申诉渠道。</p>`,
+      source: "考试纪律与处分咨询边界 · 具体以学校正式规定为准",
+      sourceKind: "experience",
+      links: [["官网检索教务通知", official.jwc]],
+      followups: ["补考没过怎么办？", "处分会不会影响毕业？", "如何联系教务处？"]
+    },
+    {
       id: "academic-help",
-      test: /教务|选课|绩点|成绩|考试|学分|学籍|毕业|学位|论文|四六级|课程考核/,
+      test: /补考|重修|挂科|不及格|考试没过|成绩不合格/,
       title: "教务与学籍事项",
-      body: `<p>这类问题属于教务或学籍事项。可以确认的是：课程未通过通常需要补考或重修，毕业需要修满培养方案学分，学位还涉及绩点、论文等条件。</p><p>具体绩点算法、考试安排和学位要求会随制度与年级变化，建议查看教务处通知或学生手册，不要只依赖学长学姐经验。</p>`,
+      body: `<p>课程未通过时，通常需要按教务处安排参加补考或重修；具体资格、报名时间、次数和成绩记载方式要以当学期通知为准。</p><p>如果问题涉及退学、处分、学位或毕业结论，普通经验不能替代学校正式文件，建议直接查看学生手册或联系教务处。</p>`,
       source: "珠海科技学院教务处公开入口",
       links: [["官网检索教务通知", official.jwc]],
       followups: ["挂科影响毕业吗？", "重修怎么报名？", "补考没过怎么办？"]
@@ -1466,6 +1506,22 @@
     return String(value || "")
       .toLowerCase()
       .replace(/[\s\u3000，。！？、,.!?;；:："'“”‘’（）()【】[\]<>《》]/g, "");
+  }
+
+  function extractQuestionCorrection(question) {
+    const text = String(question || "").replace(/\s+/g, " ").trim();
+    const patterns = [
+      /我(?:不是|没在|没)问[^，,；;。]*[，,；;]\s*(?:我(?:想)?问(?:的)?是|我问的是|而是)\s*(.+)/,
+      /你?答错(?:了)?[，,；;]?\s*我(?:想)?问(?:的)?是\s*(.+)/,
+      /不是[^，,；;。]*[，,；;]\s*(?:而是|我(?:想)?问(?:的)?是|是)\s*(.+)/
+    ];
+    for (const pattern of patterns) {
+      const match = text.match(pattern);
+      if (match?.[1]) {
+        return match[1].replace(/[。！？!?]+$/, "").trim();
+      }
+    }
+    return "";
   }
 
   function formatDataDate(value) {
@@ -2434,9 +2490,14 @@
   }
 
   async function findAnswer(question, context = []) {
-    const text = normalize(question);
-    const quickFact = getQuickFactAnswer(text);
-    if (quickFact) return quickFact;
+    const correctedQuestion = extractQuestionCorrection(question);
+    const routingQuestion = correctedQuestion || question;
+    const isCorrection = Boolean(correctedQuestion);
+    const text = normalize(routingQuestion);
+    if (!isCorrection) {
+      const quickFact = getQuickFactAnswer(text);
+      if (quickFact) return quickFact;
+    }
 
     if (
       /(珠海科技学院|珠科|学校).*(在哪|哪里|地址|位置|哪个区|哪个城市)/.test(text) ||
@@ -2458,15 +2519,23 @@
     const math = getMathAnswer(question);
     if (math) return math;
 
-    if (/专业|学分|学位|课程|培养|学院|怎么样|学什么|学制|就业|前景/.test(text)) {
+    if (!isCorrection && /专业|学分|学位|课程|培养|学院|怎么样|学什么|学制|就业|前景/.test(text)) {
       await ensureProgramKnowledgeLoaded();
       const programAnswer = getProgramAnswer(text);
       if (programAnswer) return programAnswer;
     }
 
-    const staticAnswer = findStaticAnswer(question);
+    const staticAnswer = findStaticAnswer(routingQuestion);
     const topicFallback = getTopicFallbackAnswer(text);
-    const specificTopicFallbacks = new Set(["transfer-credit", "aid-fit", "dormitory-change"]);
+    const specificTopicFallbacks = new Set([
+      "transfer-credit",
+      "aid-fit",
+      "dormitory-change",
+      "credit-shortfall",
+      "credit-tuition",
+      "gpa-policy",
+      "exam-discipline"
+    ]);
     const localFallback = specificTopicFallbacks.has(topicFallback?.id)
       ? topicFallback
       : staticAnswer.id !== "fallback"
@@ -2478,7 +2547,10 @@
         ? staticAnswer
         : null;
     const localReference = answerToReference(referenceEntry);
-    const deepSeekAnswer = await getDeepSeekAnswer(question, context, localReference);
+    const aiQuestion = isCorrection
+      ? `用户正在纠正上一轮理解。原话：${question}\n纠正后的真实问题：${routingQuestion}\n请直接回答纠正后的真实问题，不要复述旧答案。`
+      : question;
+    const deepSeekAnswer = await getDeepSeekAnswer(aiQuestion, context, localReference);
     if (deepSeekAnswer) return deepSeekAnswer;
     if (aiFailureReason) {
       return {
@@ -2994,7 +3066,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit10", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit11", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
