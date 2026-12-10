@@ -2079,12 +2079,57 @@
       );
     }
 
-    const nearby = findLongestNamedEntity(text, kb.nearby || []);
-    if (nearby && /附近|周边|南门|小吃街|夜市|商圈|商场|好吃|租房/.test(text)) {
+    let nearby = null;
+    let shop = null;
+    (kb.nearby || []).forEach((entity) => {
+      if (nearby) return;
+      const found = (entity.shops || []).find((item) => text.includes(normalize(item.n)));
+      if (found) {
+        nearby = entity;
+        shop = found;
+      }
+    });
+    if (!nearby) nearby = findLongestNamedEntity(text, kb.nearby || []);
+    if (nearby && (shop || /附近|周边|南门|安堂|小吃街|夜市|商圈|商场|好吃|租房/.test(text))) {
+      const shops = Array.isArray(nearby.shops) ? nearby.shops : [];
+      if (shop) {
+        return answerCampus(
+          `campus-nearby-shop-${normalize(shop.n)}`,
+          shop.n,
+          `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p><strong>类别：</strong>${escapeHtml(shop.c)}</p>${shop.t ? `<p><strong>备注：</strong>${escapeHtml(shop.t)}。</p>` : ""}<p>具体门牌、营业时间和经营状态可能变化，出发前请用地图确认。</p>`,
+          [],
+          ["南门有什么好吃的？", "南门外有哪些公寓？", "南门有哪些生活服务？"],
+          "experience"
+        );
+      }
+      const category = /公寓|住宿|租房/.test(text)
+        ? "公寓"
+        : /生活服务|生活点位|台球|眼镜|驿站|便利店|批发|推拿/.test(text)
+          ? "生活"
+          : /好吃|美食|餐饮|吃饭|吃|店/.test(text)
+            ? "餐饮"
+            : "";
+      if (category) {
+        const categoryShops = shops.filter((item) => item.c === category);
+        const categoryText = categoryShops
+          .map((item) => item.t ? `${item.n}（${item.t}）` : item.n)
+          .join("、");
+        const countNote = category === "公寓" && categoryShops.length === 43
+          ? "<p>摘要曾写“44家公寓”，但当前可枚举的名称为43个；不补造第44个名称。</p>"
+          : "";
+        return answerCampus(
+          `campus-nearby-${normalize(nearby.name)}-${category}`,
+          `南门外${category}点位`,
+          `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p>当前结构化名单共 <mark>${categoryShops.length} 个${escapeHtml(category)}点位</mark>：${escapeHtml(categoryText)}。</p>${countNote}<p>${escapeHtml(nearby.caveat || "")}</p>`,
+          [],
+          ["南门有什么好吃的？", "南门外有哪些公寓？", "南门有哪些生活服务？"],
+          "experience"
+        );
+      }
       return answerCampus(
         `campus-nearby-${normalize(nearby.name)}`,
         nearby.name,
-        `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p><strong>概况：</strong>${escapeHtml((nearby.features || []).join("；"))}</p><p><strong>提示：</strong>${escapeHtml(nearby.caveat || "")}</p>`,
+        `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p><strong>概况：</strong>${escapeHtml((nearby.features || []).join("；"))}</p><p><strong>结构化点位：</strong>餐饮 ${shops.filter((item) => item.c === "餐饮").length} 个、公寓 ${shops.filter((item) => item.c === "公寓").length} 个、生活服务 ${shops.filter((item) => item.c === "生活").length} 个。</p><p><strong>提示：</strong>${escapeHtml(nearby.caveat || "")}</p>`,
         [],
         ["学校附近有商场吗？", "南门有什么好吃的？", "快递在哪里取？"],
         "experience"
@@ -2984,8 +3029,8 @@
     const isCorrection = Boolean(correctedQuestion);
     const text = normalize(routingQuestion);
     const isComposite = isCompositeCampusQuestion(routingQuestion);
-    const asksCampusSpace = /楼|馆|食堂|宿舍|厕所|卫生间|教室|报告厅|实验室|球场|体育馆|快递|饮水|贩卖机|校门|大门|一教|二教|三教|六教|在哪|怎么走|位置|附近|周边|小吃街|夜市|南门|商圈|商场/.test(text);
-    const asksNearbyFood = /附近|周边|南门|小吃街|夜市/.test(text) && /好吃|美食|吃饭|宵夜|夜市/.test(text);
+    const asksCampusSpace = /楼|馆|食堂|宿舍|厕所|卫生间|教室|报告厅|实验室|球场|体育馆|快递|饮水|贩卖机|校门|大门|一教|二教|三教|六教|在哪|怎么走|位置|附近|周边|小吃街|夜市|南门|安堂|公寓|餐饮|美食|店|商圈|商场/.test(text);
+    const asksNearbyFood = /附近|周边|南门|安堂|小吃街|夜市/.test(text) && /好吃|美食|吃饭|宵夜|夜市/.test(text);
     const asksPolicyNotSpace = !asksNearbyFood
       && /多少钱|费用|收费|价格|申请|条件|流程|怎么评|政策|标准|要求|几点|什么时候|怎么样|好吃|推荐|人均|报修|维修/.test(text);
     if (!isCorrection && !isComposite && asksCampusSpace && !asksPolicyNotSpace) {
@@ -3586,7 +3631,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=campus2", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=campus3", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
