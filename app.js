@@ -28,7 +28,8 @@
   const aiEnabled = aiConfig.enabled === true && /^https:\/\//.test(aiProxyUrl);
   const WEATHER_CACHE = new Map();
   const MAX_CONTEXT_TURNS = 4;
-  const MAX_CONTEXT_PAYLOAD_LENGTH = 560;
+  const MAX_CONTEXT_PAYLOAD_LENGTH = 1800;
+  const MAX_LOCAL_REFERENCE_LENGTH = 700;
   const AI_RATE_LIMIT_MAX = 6;
   const AI_RATE_LIMIT_WINDOW = 60_000;
   const AI_REQUEST_TIMEOUT = 8_000;
@@ -651,7 +652,7 @@
     },
     {
       id: "dormitory",
-      test: /宿舍|寝室|住宿费|几人间|有空调|空调.*宿舍|宿舍.*空调/,
+      test: /(?:宿舍|寝室).*(?:几人间|有空调|空调|住宿费|多少钱|费用)|(?:几人间|有空调|空调).*(?:宿舍|寝室)|住宿费.*(?:多少|标准|一年)/,
       title: "宿舍与住宿费",
       body: `<p>根据 {{admissionsCycle}} 年新生入学须知，学校住宿标准为 <mark>{{fact:accommodationFee}} 元/生/学年</mark>，<strong>空调四人间，不含水电费</strong>。</p><p>不同楼栋的具体布局和生活配套可能略有差异，宿舍由新生按当年线上报到流程选择或安排。</p>`,
       source: "珠海科技学院《{{admissionsCycle}} 年新生入学须知》",
@@ -834,6 +835,37 @@
   ];
 
   const TOPIC_FALLBACK_RULES = [
+    {
+      id: "transfer-credit",
+      test: /转专业.*(学分|课程|成绩)|(?:学分|课程|成绩).*(?:认定|转换|换算)|换专业.*(学分|课程)/,
+      title: "转专业后的学分认定",
+      body: `<p>转专业后，原专业课程能否计入新专业，要由接收学院按课程名称、课程内容、学分和培养方案要求逐门审核，没有一个适用于所有专业的固定换算比例。</p><p>通常只有内容相同或高度相近的课程更可能被认定。具体认定结果、需补修的课程和办理时间，以接收学院及教务处当学期通知为准。</p>`,
+      source: "转专业与课程学分认定通用说明 · 具体以教务处和接收学院审核为准",
+      links: [["官网检索教务通知", official.jwc]],
+      followups: ["转专业后要补哪些课？", "转专业怎么申请？", "学分认定找谁办理？"]
+    },
+    {
+      id: "aid-fit",
+      test: /绩点.*(?:困难|奖|助|申请)|(?:困难|家庭经济|资助).*(?:绩点|成绩|申请哪个)/,
+      title: "成绩与经济困难资助",
+      body: `<p>绩点 3.2 且家庭经济困难时，可以重点关注国家励志奖学金、国家助学金和助学贷款。通常要先完成家庭经济困难认定，再按学院通知提交申请。</p><p>励志奖学金一般同时考察成绩、综合表现和困难认定结果；助学金更侧重资助需要。具体名额、排名门槛和材料以当年评审通知为准。</p>`,
+      source: "国家学生资助政策与学校奖助评审通用说明",
+      links: [
+        ["国家学生资助管理中心", "https://www.xszz.edu.cn/"],
+        ["学校奖助政策", official.scholarship]
+      ],
+      followups: ["国家励志奖学金怎么评？", "家庭经济困难怎么认定？", "助学贷款怎么申请？"]
+    },
+    {
+      id: "dormitory-change",
+      test: /(?:换|调|调整|申请)宿舍|宿舍.*(?:换|调|调整|申请)|换寝室|调寝室/,
+      title: "宿舍调整",
+      body: `<p>换宿舍通常不是自助随时更换，需要向辅导员、学院或公寓管理部门说明原因并提交申请，是否批准取决于床位、楼栋管理和当期规则。</p><p>在没有查到珠海科技学院当前宿舍调整通知时，不能确认具体开放时间、可换范围和办理条件，建议直接询问宿管、辅导员或后勤部门。</p>`,
+      source: "校园住宿调整通用说明 · 具体以学校公寓管理规定为准",
+      sourceKind: "experience",
+      links: [["新生入学须知", "{{source:freshman}}"]],
+      followups: ["宿舍可以自选吗？", "宿舍门禁几点？", "住宿费多少钱？"]
+    },
     {
       id: "academic-help",
       test: /教务|选课|绩点|成绩|考试|学分|学籍|毕业|学位|论文|四六级|课程考核/,
@@ -2387,13 +2419,6 @@
     const quickFact = getQuickFactAnswer(text);
     if (quickFact) return quickFact;
 
-    await ensureProgramKnowledgeLoaded();
-    const programAnswer = getProgramAnswer(text);
-    if (programAnswer) return programAnswer;
-
-    const topicFallback = getTopicFallbackAnswer(text);
-    if (topicFallback) return topicFallback;
-
     if (
       /(珠海科技学院|珠科|学校).*(在哪|哪里|地址|位置|哪个区|哪个城市)/.test(text) ||
       /(在哪|地址|位置).*(珠海科技学院|珠科)/.test(text)
@@ -2414,17 +2439,29 @@
     const math = getMathAnswer(question);
     if (math) return math;
 
+    if (/专业|学分|学位|课程|培养|学院|怎么样|学什么|学制|就业|前景/.test(text)) {
+      await ensureProgramKnowledgeLoaded();
+      const programAnswer = getProgramAnswer(text);
+      if (programAnswer) return programAnswer;
+    }
+
     const staticAnswer = findStaticAnswer(question);
-    if (staticAnswer.id !== "fallback") return staticAnswer;
+    const topicFallback = getTopicFallbackAnswer(text);
+    const specificTopicFallbacks = new Set(["transfer-credit", "aid-fit", "dormitory-change"]);
+    const localFallback = specificTopicFallbacks.has(topicFallback?.id)
+      ? topicFallback
+      : staticAnswer.id !== "fallback"
+        ? staticAnswer
+        : topicFallback || staticAnswer;
     const deepSeekAnswer = await getDeepSeekAnswer(question, context);
     if (deepSeekAnswer) return deepSeekAnswer;
     if (aiFailureReason) {
       return {
-        ...staticAnswer,
+        ...localFallback,
         serviceNotice: aiFailureReason
       };
     }
-    return staticAnswer;
+    return localFallback;
   }
 
   function scrollToLatest(behavior = "smooth", anchor = null) {
@@ -2932,7 +2969,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit6", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit7", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
