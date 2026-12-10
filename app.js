@@ -1526,10 +1526,9 @@
 
   async function loadProgramKnowledge() {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 3000);
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
     try {
       const response = await fetch("./programs-knowledge.json", {
-        cache: "no-store",
         signal: controller.signal
       });
       if (!response.ok) throw new Error(`Program knowledge request failed: ${response.status}`);
@@ -1537,8 +1536,10 @@
       if (data?.schemaVersion === 1 && Array.isArray(data.programs)) {
         loadedProgramKnowledge = data;
       }
+      return Boolean(loadedProgramKnowledge);
     } catch {
       // Program detail matching is optional; DeepSeek and the original static answers remain available.
+      return false;
     } finally {
       window.clearTimeout(timeout);
     }
@@ -1547,7 +1548,9 @@
   function ensureProgramKnowledgeLoaded() {
     if (loadedProgramKnowledge) return Promise.resolve(loadedProgramKnowledge);
     if (!programKnowledgePromise) {
-      programKnowledgePromise = loadProgramKnowledge();
+      programKnowledgePromise = loadProgramKnowledge().finally(() => {
+        if (!loadedProgramKnowledge) programKnowledgePromise = null;
+      });
     }
     return programKnowledgePromise;
   }
@@ -2929,7 +2932,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit5", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit6", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
