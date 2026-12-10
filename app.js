@@ -2126,10 +2126,13 @@
           "experience"
         );
       }
+      const structuredSummary = shops.length
+        ? `<p><strong>结构化点位：</strong>餐饮 ${shops.filter((item) => item.c === "餐饮").length} 个、公寓 ${shops.filter((item) => item.c === "公寓").length} 个、生活服务 ${shops.filter((item) => item.c === "生活").length} 个。</p>`
+        : "";
       return answerCampus(
         `campus-nearby-${normalize(nearby.name)}`,
         nearby.name,
-        `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p><strong>概况：</strong>${escapeHtml((nearby.features || []).join("；"))}</p><p><strong>结构化点位：</strong>餐饮 ${shops.filter((item) => item.c === "餐饮").length} 个、公寓 ${shops.filter((item) => item.c === "公寓").length} 个、生活服务 ${shops.filter((item) => item.c === "生活").length} 个。</p><p><strong>提示：</strong>${escapeHtml(nearby.caveat || "")}</p>`,
+        `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p><strong>概况：</strong>${escapeHtml((nearby.features || []).join("；"))}</p>${structuredSummary}<p><strong>提示：</strong>${escapeHtml(nearby.caveat || "")}</p>`,
         [],
         ["学校附近有商场吗？", "南门有什么好吃的？", "快递在哪里取？"],
         "experience"
@@ -3631,7 +3634,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=campus3", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=campus4", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
