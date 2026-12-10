@@ -64,6 +64,8 @@
   let loadedKnowledgeMeta = null;
   let loadedProgramKnowledge = null;
   let programKnowledgePromise = null;
+  let loadedCampusKnowledge = null;
+  let campusKnowledgePromise = null;
   let aiRequestTimes = [];
   let aiFailureReason = "";
   let lastWeatherCity = "珠海";
@@ -483,7 +485,7 @@
       id: "campus-infrastructure",
       test: /教学科研仪器|设备总值|(?:多少栋|几栋|多少座).*(?:教学楼|实验楼|宿舍楼)|(?:教学楼|实验楼|宿舍楼).*(?:几栋|多少栋|多少座)|教师公寓|国学院/,
       title: "校园基础设施",
-      body: `<p>根据校方公开基础设施介绍，学校教学科研仪器设备总价值 <mark>{{fact:equipmentValueYuan}}元</mark>，共有教学楼 {{fact:teachingBuildings}} 栋、实验楼 {{fact:labBuildings}} 栋、宿舍楼 {{fact:dormBuildings}} 栋、教师公寓 {{fact:teacherApartments}} 栋。</p><ul><li>图书馆建筑面积 {{fact:libraryAreaSqm}}平方米，馆藏图书 {{fact:bookCount}}册。</li><li>食堂为两大食堂、8 个饭厅，其中包含教工餐厅。</li><li>国学院园区规划用地约 9.6 万平方米，总建筑面积约 4.8 万平方米，主要包含学术交流中心、专家楼、国学院教学楼、健康学院教学楼及教师办公楼。</li></ul><p>设施数量是大口径统计，具体楼栋用途和开放范围以校园现场及管理部门通知为准。</p>`,
+      body: `<p>根据校方公开基础设施介绍，学校教学科研仪器设备总价值 <mark>{{fact:equipmentValueYuan}}元</mark>，共有教学楼 {{fact:teachingBuildings}} 栋、实验楼 {{fact:labBuildings}} 栋、宿舍楼 {{fact:dormBuildings}} 栋、教师公寓 {{fact:teacherApartments}} 栋。</p><p>另一份校园空间资料将宿舍楼统计为 43 栋，说明当前仍存在 42/43 两种公开口径，具体数量需向公寓管理部门核实。</p><ul><li>图书馆建筑面积 {{fact:libraryAreaSqm}}平方米，馆藏图书 {{fact:bookCount}}册。</li><li>食堂为两大食堂、8 个饭厅，其中包含教工餐厅。</li><li>国学院园区规划用地约 9.6 万平方米，总建筑面积约 4.8 万平方米，主要包含学术交流中心、专家楼、国学院教学楼、健康学院教学楼及教师办公楼。</li></ul><p>设施数量是大口径统计，具体楼栋用途和开放范围以校园现场及管理部门通知为准。</p>`,
       source: "珠海科技学院《校园基础设施建设完善，全面提升文化品味》资料整理",
       sourceKind: "compiled",
       links: [
@@ -674,7 +676,7 @@
     },
     {
       id: "dining",
-      test: /食堂|饭堂|饭厅|餐厅|吃饭.*哪里/,
+      test: /(?:学校)?(?:有几个|几座|多少|哪些)食堂|食堂.*(?:几座|几个|数量)|饭厅.*(?:几个|多少)/,
       title: "学校食堂",
       body: `<p>学校共有<strong>两大食堂、8 个饭厅</strong>，其中包含教工餐厅，日常餐饮选择比较丰富。</p>`,
       source: "珠海科技学院官网《学校简介》",
@@ -1677,6 +1679,36 @@
     return programKnowledgePromise;
   }
 
+  async function loadCampusKnowledge() {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch("./campus-spaces-knowledge.json", {
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(`Campus knowledge request failed: ${response.status}`);
+      const data = await response.json();
+      if (data?.schemaVersion === 1 && Array.isArray(data.buildings)) {
+        loadedCampusKnowledge = data;
+      }
+      return Boolean(loadedCampusKnowledge);
+    } catch {
+      return false;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
+  function ensureCampusKnowledgeLoaded() {
+    if (loadedCampusKnowledge) return Promise.resolve(loadedCampusKnowledge);
+    if (!campusKnowledgePromise) {
+      campusKnowledgePromise = loadCampusKnowledge().finally(() => {
+        if (!loadedCampusKnowledge) campusKnowledgePromise = null;
+      });
+    }
+    return campusKnowledgePromise;
+  }
+
   function resolveKnowledgeTokens(value) {
     return String(value || "").replace(/\{\{([a-zA-Z0-9:_-]+)\}\}/g, (_, token) => {
       if (token.startsWith("fact:")) {
@@ -1742,6 +1774,324 @@
       if (matcher.lastIndex <= match.index) matcher.lastIndex += 1;
     }
     return excerpts;
+  }
+
+  function findLongestNamedEntity(text, entities) {
+    let matched = null;
+    let matchedLength = 0;
+    entities.forEach((entity) => {
+      [entity.name, ...(entity.aliases || [])].forEach((name) => {
+        const normalizedName = normalize(name);
+        if (normalizedName && text.includes(normalizedName) && normalizedName.length > matchedLength) {
+          matched = entity;
+          matchedLength = normalizedName.length;
+        }
+      });
+    });
+    return matched;
+  }
+
+  function getCampusPageLabel(pageRefs = []) {
+    if (!pageRefs.length) return "";
+    const pages = [...new Set(pageRefs)].sort((a, b) => a - b);
+    return ` · PDF 第 ${pages.join("、")} 页`;
+  }
+
+  function getCampusSpaceAnswer(text) {
+    const kb = loadedCampusKnowledge;
+    if (!kb) return null;
+    const links = [
+      ["校园空间来源", "./sources.html#campus-spaces"],
+      ["校园风光", official.campus],
+      ["地图导航", official.map]
+    ];
+    const answerCampus = (id, title, body, pageRefs, followups, sourceKind = "compiled") => answer(
+      id,
+      title,
+      body,
+      `珠海科技学院校园空间知识库 v${kb.version || "1.0"}（公开资料汇编，非官方发布）${getCampusPageLabel(pageRefs)}`,
+      {
+        sourceKind,
+        links,
+        followups
+      }
+    );
+
+    if (/(?:弘毅楼|六教).*(?:几层|楼层|多少教室|多少间|分区)/.test(text)) {
+      return answerCampus(
+        "campus-hongyi-pending",
+        "弘毅楼公开信息",
+        `<p>弘毅楼（六教）位于东北片区、靠近膳香园，楼内设有“六教大厅”。</p><p>公开资料暂未查到确切层数、教室数量与分区，不能补造具体数字。</p>`,
+        [7, 15, 16],
+        ["六教在哪个位置？", "图书馆怎么走？", "东北门附近有什么？"]
+      );
+    }
+
+    if (/(?:正心楼|国学院教学楼)/.test(text) && /在哪|哪里|位置|哪个门|怎么走/.test(text)) {
+      return answerCampus(
+        "campus-zhengxin-location",
+        "正心楼位置待核验",
+        `<p>资料中同时出现“东北门附近”和“校园西南侧、桂园西侧”两种国学院方位表述，说明该位置尚无统一公开口径。</p><p>建议以校园现场标识或学校迎新指引为准，不要仅依据一条路线直接导航。</p>`,
+        [3, 7, 8, 13, 16],
+        ["正心楼有什么实验室？", "国学院园区有哪些设施？", "南门到国学院怎么走？"]
+      );
+    }
+
+    const route = (kb.routes || []).find((item) => {
+      const from = normalize(item.from);
+      const targets = String(item.to || "").split(/[与、/]/).map(normalize).filter(Boolean);
+      return from && text.includes(from) && targets.some((target) => text.includes(target));
+    });
+    if (route) {
+      const routeWarning = /正心|国学院/.test(`${route.from}${route.to}`)
+        ? `<p><strong>位置提醒：</strong>国学院园区在资料中同时出现东北门附近和西南侧两种表述，本路线仅转录资料，出发前需现场核验。</p>`
+        : "";
+      return answerCampus(
+        `campus-route-${normalize(route.from)}-${normalize(route.to)}`,
+        `${route.from} → ${route.to}`,
+        `<p><strong>路线：</strong>${escapeHtml(route.steps)}</p>${routeWarning}<p>路线依据 2026 新生交通迎新资料整理，现场道路和开放情况可能调整。</p>`,
+        [13],
+        ["学校有几个校门？", "图书馆怎么走？", "一教二教三教怎么区分？"]
+      );
+    }
+
+    if (/金融与贸易学院/.test(text) && /办公室|在哪|哪里|地址|电话/.test(text)) {
+      return answerCampus(
+        "campus-office-finance",
+        "金融与贸易学院办公地点",
+        `<p>综合办公室、教学秘书办公室：格物楼 K406，电话 0756-7626090。</p><p>学生工作办公室：格物楼 K505，电话 0756-7626009。</p><p>格物楼位于国学院园区，不在教学核心区。</p>`,
+        [11, 12],
+        ["商学院办公室在哪？", "采购中心在哪？", "格物楼怎么走？"]
+      );
+    }
+    if (/商学院/.test(text) && /办公室|在哪|哪里|地址|电话/.test(text)) {
+      return answerCampus(
+        "campus-office-business",
+        "商学院办公地点",
+        `<p>商学院教学秘书办公室位于格物楼 K414，电话 0756-7626302、0756-7626097。</p><p>格物楼位于国学院园区。</p>`,
+        [11, 12],
+        ["金融与贸易学院办公室在哪？", "格物楼怎么走？", "图书馆在哪里？"]
+      );
+    }
+    if (/采购中心/.test(text) && /在哪|哪里|办公室|电话/.test(text)) {
+      return answerCampus(
+        "campus-office-procurement",
+        "采购中心",
+        `<p>采购中心位于图书馆 A 区办公楼二楼 203 室，电话 0756-7626128、0756-7626393。</p><p>办公区与图书馆阅览区分离，办事不要直接走进阅览区。</p>`,
+        [8, 11],
+        ["图书馆怎么走？", "图书馆有哪些楼层？", "学校地址在哪里？"]
+      );
+    }
+
+    const service = findLongestNamedEntity(text, kb.services || []);
+    if (service) {
+      return answerCampus(
+        `campus-service-${normalize(service.name)}`,
+        service.name,
+        `<p><strong>位置：</strong>${escapeHtml(service.location)}</p><p><strong>说明：</strong>${escapeHtml((service.features || []).join("；"))}</p>`,
+        [9, 10],
+        ["快递在哪里取？", "学校有几个食堂？", "宿舍有哪些园区？"]
+      );
+    }
+
+    if (/(?:多少栋|几栋|多少座).*宿舍楼|宿舍.*(?:几栋|多少栋|数量)/.test(text)) {
+      return answerCampus(
+        "campus-dorm-count",
+        "宿舍楼数量口径",
+        `<p>校园空间资料按六大宿舍园区统计为 43 栋；另一份基础设施公开资料为 42 栋。</p><p>两种口径尚未统一，目前不能确定唯一准确数字，建议以学生公寓管理部门最新数据为准。</p>`,
+        [3, 16],
+        ["宿舍有哪些园区？", "哪个园区离图书馆近？", "宿舍有空调吗？"]
+      );
+    }
+
+    if (/哪个宿舍.*图书馆|宿舍.*离图书馆.*近/.test(text)) {
+      return answerCampus(
+        "campus-dorm-library-nearby",
+        "离图书馆较近的宿舍区",
+        `<p>公开资料把<strong>桂园</strong>列在图书馆与教学区之间，是六个宿舍园区中位置最核心、前往图书馆最方便的园区；松园与桂园相邻。</p><p>具体宿舍分配仍以当年线上选宿和楼栋安排为准。</p>`,
+        [9],
+        ["桂园有什么特点？", "宿舍有哪些园区？", "图书馆在哪？"]
+      );
+    }
+
+    const dormArea = findLongestNamedEntity(text, kb.dormitoryAreas || []);
+    if (dormArea) {
+      return answerCampus(
+        `campus-dorm-${normalize(dormArea.name)}`,
+        dormArea.name,
+        `<p><strong>位置：</strong>${escapeHtml(dormArea.location)}</p><p><strong>特点：</strong>${escapeHtml((dormArea.features || []).join("；"))}</p>`,
+        dormArea.pageRefs || [9],
+        ["哪个园区离图书馆近？", "宿舍有空调吗？", "宿舍楼数量怎么有两种说法？"]
+      );
+    }
+    if (/宿舍.*(?:园区|分布|有哪些|哪几个)/.test(text)) {
+      return answerCampus(
+        "campus-dorm-overview",
+        "六大宿舍园区",
+        `<p>宿舍分为桂园、榕园、梅园、康园、竹园、松园六个园区，均为六层回廊式设计。</p><p>桂园靠近图书馆与教学区；榕园紧邻膳香园；梅园在中部偏北；康园靠近体育设施；竹园靠近南一门；松园与桂园相邻。</p>`,
+        [9],
+        ["哪个园区离图书馆近？", "榕园有什么特点？", "宿舍楼数量怎么有两种说法？"]
+      );
+    }
+
+    const canteen = findLongestNamedEntity(text, kb.canteens || []);
+    if (canteen) {
+      return answerCampus(
+        `campus-canteen-${normalize(canteen.name)}`,
+        canteen.name,
+        `<p><strong>位置：</strong>${escapeHtml(canteen.location)}</p><p><strong>特点：</strong>${escapeHtml((canteen.features || []).join("；"))}</p>`,
+        canteen.pageRefs || [9],
+        ["学校有几个食堂？", "食堂几点开门？", "宿舍有哪些园区？"]
+      );
+    }
+    if (/食堂.*(?:几座|几个|哪些|在哪|位置)/.test(text) && !/好吃|推荐|人均|几点|开门/.test(text)) {
+      return answerCampus(
+        "campus-canteens",
+        "两座食堂",
+        `<p>学校共有两座食堂、8 个饭厅：<strong>知味园（旧饭）</strong>位于校园中部、靠近教学区与桂园；<strong>膳香园（新饭）</strong>位于东北片区、毗邻榕园。</p><p>知味园第一食堂一楼有 18 个档口；膳香园一厅靠近榕园 5 栋，二厅靠近榕园 11、12、13 栋。</p>`,
+        [9],
+        ["知味园有什么特点？", "膳香园在哪？", "食堂哪个好吃？"]
+      );
+    }
+
+    const gate = findLongestNamedEntity(text, kb.gates || []);
+    if (gate && /在哪|哪里|位置|附近|通往|进|门/.test(text)) {
+      return answerCampus(
+        `campus-gate-${normalize(gate.name)}`,
+        gate.name,
+        `<p><strong>位置：</strong>${escapeHtml(gate.location)}</p><p><strong>进门主要通往：</strong>${escapeHtml(gate.leads)}</p>`,
+        gate.pageRefs || [3],
+        ["学校有几个校门？", "图书馆怎么走？", "一教在哪里？"]
+      );
+    }
+    if (/几个校门|哪些校门|四个门|四门/.test(text)) {
+      return answerCampus(
+        "campus-gates",
+        "四个校门",
+        (kb.gates || []).map((item) =>
+          `<p><strong>${escapeHtml(item.name)}：</strong>${escapeHtml(item.location)}；主要通往${escapeHtml(item.leads)}。</p>`
+        ).join(""),
+        [3],
+        ["东门附近有什么？", "南二门怎么去图书馆？", "东北门在哪？"]
+      );
+    }
+
+    if (/国学院园区/.test(text) && /设施|组成|有什么|介绍|位置|在哪/.test(text)) {
+      return answerCampus(
+        "campus-guoxue-overview",
+        "国学院园区",
+        `<p>国学院园区以中国传统建筑为特色，资料列有学术交流中心、正心楼（国学院教学楼）和办公楼，主要承担会议接待、健康护理与康复实验教学、行政办公和国学文化活动。</p><p>园区方位存在“东北门附近”和“校园西南侧桂园西侧”两种资料表述，使用前需现场核验。</p>`,
+        [7, 8],
+        ["正心楼有哪些实验室？", "格物楼怎么走？", "国学院园区在哪？"]
+      );
+    }
+
+    const sport = findLongestNamedEntity(text, kb.sports || []);
+    if (sport) {
+      return answerCampus(
+        `campus-sport-${normalize(sport.name)}`,
+        sport.name,
+        `<p><strong>位置：</strong>${escapeHtml(sport.location)}</p><p><strong>说明：</strong>${escapeHtml((sport.features || []).join("；"))}</p>`,
+        [10],
+        ["风雨足球场在哪？", "南一门附近有什么？", "宿舍哪个园区离运动区近？"]
+      );
+    }
+
+    let buildingText = text;
+    if (/b108/.test(text)) buildingText += "明德楼";
+    if (/大多|小多/.test(text)) buildingText += "雅韵楼";
+    const building = findLongestNamedEntity(buildingText, kb.buildings || []);
+    if (building) {
+      if (building.id === "library" && /开放|几点|闭馆|开门/.test(text)) return null;
+      const asksPosition = /在哪|哪里|怎么走|位置|怎么去|方向|路线|哪个门/.test(text);
+      const asksFloors = /几层|楼层/.test(text);
+      const asksArea = /多大|面积|平方米/.test(text);
+      const asksRooms = /几间|多少间|教室|房间|报告厅|座位|馆藏|琴房|舞蹈教室|音乐厅|分区/.test(text);
+      const asksLabs = /实验室|实训|设备|加工中心|检测/.test(text);
+      const asksFacilities = /饮水|贩卖|餐厅|卫生间|厕所|配套|借书|自习/.test(text);
+      const asksTip = /容易|走错|注意|迷路/.test(text);
+      const asksGeneral = !asksPosition && !asksFloors && !asksArea && !asksRooms && !asksLabs && !asksFacilities && !asksTip;
+      const parts = [];
+      if (/b108/.test(text)) {
+        parts.push(`<p><strong>B108：</strong>位于明德楼，是学术报告厅，部分会议与讲座在这里举行。</p>`);
+      }
+      if (/大多|小多/.test(text)) {
+        parts.push(`<p><strong>“大多”和“小多”：</strong>都是雅韵楼内的厅。“大多”为约650座音乐厅，“小多”为约150座学术报告厅，问路时应说全称。</p>`);
+      }
+      if (asksPosition || asksGeneral) {
+        parts.push(`<p><strong>位置：</strong>${escapeHtml(building.location || building.locationStatus || "公开资料暂未给出明确位置")}</p>`);
+      }
+      if (asksFloors || asksArea || asksRooms || asksGeneral) {
+        const size = [
+          building.floors && `楼层：${building.floors}`,
+          building.area && `面积：${building.area}`,
+          building.sections && `分区：${building.sections}`,
+          building.rooms && `房间/规模：${building.rooms}`
+        ].filter(Boolean);
+        if (size.length) parts.push(`<p><strong>规模信息：</strong>${escapeHtml(size.join("；"))}</p>`);
+      }
+      if ((asksRooms || asksGeneral) && building.sectionUses) {
+        parts.push(`<p><strong>分区用途：</strong>${escapeHtml(Object.entries(building.sectionUses).map(([key, value]) => `${key}${value}`).join("；"))}</p>`);
+      }
+      if (asksLabs) {
+        parts.push(`<p><strong>实验室/设备：</strong>${escapeHtml((building.labs || []).join("、") || "公开资料未单独列出")}</p>`);
+      }
+      if (asksFacilities && building.features?.length) {
+        parts.push(`<p><strong>设施与配套：</strong>${escapeHtml(building.features.join("；"))}</p>`);
+      }
+      if (asksPosition || asksTip || asksGeneral) {
+        const navigation = building.navigationTip || (building.status === "location-conflict" ? building.location : "");
+        if (navigation) parts.push(`<p><strong>寻路提示：</strong>${escapeHtml(navigation)}</p>`);
+      }
+      if (!parts.length) return null;
+      return answerCampus(
+        `campus-building-${building.id}`,
+        building.name,
+        parts.join(""),
+        building.pageRefs || [],
+        ["校园里有哪些教学楼？", "图书馆怎么走？", "宿舍有哪些园区？"]
+      );
+    }
+
+    if (/卫生间|厕所|洗手间/.test(text)) {
+      return answerCampus(
+        "campus-restrooms",
+        "卫生间位置规律",
+        `<p>${escapeHtml(kb.conveniences?.restrooms || "")}</p>`,
+        [14],
+        ["一教怎么走？", "图书馆在哪？", "教学楼有哪些？"]
+      );
+    }
+    if (/饮水机|直饮水|打水/.test(text)) {
+      return answerCampus(
+        "campus-water",
+        "饮水设施",
+        `<p>${escapeHtml(kb.conveniences?.drinkingWater || "")}</p>`,
+        [14]
+      );
+    }
+    if (/贩卖机|买水|课间餐厅|零食/.test(text)) {
+      return answerCampus(
+        "campus-vending",
+        "贩卖机与课间餐厅",
+        `<p>${escapeHtml(kb.conveniences?.vendingMachines || "")}</p><p>${escapeHtml(kb.conveniences?.snackStops || "")}</p>`,
+        [14]
+      );
+    }
+
+    const nearby = findLongestNamedEntity(text, kb.nearby || []);
+    if (nearby && /附近|周边|南门|小吃街|夜市|商圈|商场|好吃|租房/.test(text)) {
+      return answerCampus(
+        `campus-nearby-${normalize(nearby.name)}`,
+        nearby.name,
+        `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p><strong>概况：</strong>${escapeHtml((nearby.features || []).join("；"))}</p><p><strong>提示：</strong>${escapeHtml(nearby.caveat || "")}</p>`,
+        [],
+        ["学校附近有商场吗？", "南门有什么好吃的？", "快递在哪里取？"],
+        "experience"
+      );
+    }
+
+    return null;
   }
 
   function getProgramAnswer(text) {
@@ -2634,6 +2984,15 @@
     const isCorrection = Boolean(correctedQuestion);
     const text = normalize(routingQuestion);
     const isComposite = isCompositeCampusQuestion(routingQuestion);
+    const asksCampusSpace = /楼|馆|食堂|宿舍|厕所|卫生间|教室|报告厅|实验室|球场|体育馆|快递|饮水|贩卖机|校门|大门|一教|二教|三教|六教|在哪|怎么走|位置|附近|周边|小吃街|夜市|南门|商圈|商场/.test(text);
+    const asksNearbyFood = /附近|周边|南门|小吃街|夜市/.test(text) && /好吃|美食|吃饭|宵夜|夜市/.test(text);
+    const asksPolicyNotSpace = !asksNearbyFood
+      && /多少钱|费用|收费|价格|申请|条件|流程|怎么评|政策|标准|要求|几点|什么时候|怎么样|好吃|推荐|人均|报修|维修/.test(text);
+    if (!isCorrection && !isComposite && asksCampusSpace && !asksPolicyNotSpace) {
+      await ensureCampusKnowledgeLoaded();
+      const campusSpaceAnswer = getCampusSpaceAnswer(text);
+      if (campusSpaceAnswer) return campusSpaceAnswer;
+    }
     if (!isCorrection && !isComposite) {
       const quickFact = getQuickFactAnswer(text);
       if (quickFact) return quickFact;
@@ -3227,7 +3586,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit13", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=campus2", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
@@ -3248,6 +3607,7 @@
   });
   initializeVoiceInput();
   adjustTextarea();
+  ensureCampusKnowledgeLoaded();
   Promise.all([loadKnowledgeMeta(), ensureProgramKnowledgeLoaded()]).finally(() => {
     restoreHistory().catch(() => setIntroVisible(true));
   });

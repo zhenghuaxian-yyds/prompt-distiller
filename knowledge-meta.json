@@ -80,9 +80,10 @@
       "value": 42,
       "display": "42",
       "unit": "宿舍楼",
-      "status": "source-document",
+      "status": "review-due",
       "lastVerified": "2026-12-09",
-      "source": "珠海科技学院校园基础设施建设公开介绍"
+      "source": "珠海科技学院校园基础设施建设公开介绍",
+      "note": "另一份校园空间资料统计为43栋，当前存在42/43两种口径，需向公寓管理部门核实"
     },
     "teacherApartments": {
       "value": 12,
@@ -269,6 +270,15 @@
       "recordCount": 7,
       "updatedAt": "2026-12-09",
       "source": "珠海科技学院教育教学设施公开资料"
+    },
+    "campusSpaces": {
+      "recordBuildings": 10,
+      "recordDormitoryAreas": 6,
+      "recordCanteens": 2,
+      "recordGates": 4,
+      "updatedAt": "2026-12-11",
+      "status": "source-compilation",
+      "source": "珠科校园空间知识库 v1.0"
     },
     "studentInfoChange": {
       "noticeSemester": "2025-2026 学年第二学期",
