@@ -841,6 +841,7 @@
       title: "转专业后的学分认定",
       body: `<p>转专业后，原专业课程能否计入新专业，要由接收学院按课程名称、课程内容、学分和培养方案要求逐门审核，没有一个适用于所有专业的固定换算比例。</p><p>通常只有内容相同或高度相近的课程更可能被认定。具体认定结果、需补修的课程和办理时间，以接收学院及教务处当学期通知为准。</p>`,
       source: "转专业与课程学分认定通用说明 · 具体以教务处和接收学院审核为准",
+      sourceKind: "experience",
       links: [["官网检索教务通知", official.jwc]],
       followups: ["转专业后要补哪些课？", "转专业怎么申请？", "学分认定找谁办理？"]
     },
@@ -2993,7 +2994,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit9", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit10", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
