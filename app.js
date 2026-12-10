@@ -2307,21 +2307,39 @@
     return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
   }
 
-  function buildContextualQuestion(question, context) {
-    if (!Array.isArray(context) || !context.length) return question;
-
+  function buildContextualQuestion(question, context, localReference = "") {
     const lines = ["近期对话（仅用于理解当前追问中的指代，不要逐字复述）："];
-    context.slice(-MAX_CONTEXT_TURNS).forEach((turn) => {
-      lines.push(`用户：${truncateContextText(turn.question, 90)}`);
-      lines.push(`吉小珠：${truncateContextText(turn.answer, 130)}`);
-    });
+    if (Array.isArray(context) && context.length) {
+      context.slice(-MAX_CONTEXT_TURNS).forEach((turn) => {
+        lines.push(`用户：${truncateContextText(turn.question, 90)}`);
+        lines.push(`吉小珠：${truncateContextText(turn.answer, 130)}`);
+      });
+    }
+    const referenceBlock = localReference
+      ? `校内资料参考（仅在相关时使用，不要原样照搬）：\n${truncateContextText(localReference, MAX_LOCAL_REFERENCE_LENGTH)}`
+      : "";
 
     while (lines.length > 1) {
-      const payload = `${lines.join("\n")}\n\n当前问题：${question}`;
+      const payload = [
+        lines.join("\n"),
+        referenceBlock,
+        `当前问题：${question}`
+      ].filter(Boolean).join("\n\n");
       if (payload.length <= MAX_CONTEXT_PAYLOAD_LENGTH) return payload;
       lines.splice(1, 2);
     }
-    return question;
+    return [
+      referenceBlock,
+      `当前问题：${question}`
+    ].filter(Boolean).join("\n\n");
+  }
+
+  function answerToReference(entry) {
+    if (!entry || entry.id === "fallback") return "";
+    const holder = document.createElement("div");
+    holder.innerHTML = entry.body;
+    const body = holder.textContent.replace(/\s+/g, " ").trim();
+    return `${entry.title}：${body}（资料口径：${entry.source}）`;
   }
 
   function reserveAiRequest() {
@@ -2349,7 +2367,7 @@
     }
   }
 
-  async function getDeepSeekAnswer(question, context = []) {
+  async function getDeepSeekAnswer(question, context = [], localReference = "") {
     aiFailureReason = "";
     if (!aiEnabled) {
       aiFailureReason = "自由问答服务未启用，当前仅使用本地资料。";
@@ -2359,7 +2377,7 @@
     if (!reserveAiRequest()) return null;
 
     const references = getOfficialReferences(question);
-    const contextualQuestion = buildContextualQuestion(question, context);
+    const contextualQuestion = buildContextualQuestion(question, context, localReference);
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT);
     try {
@@ -2453,7 +2471,10 @@
       : staticAnswer.id !== "fallback"
         ? staticAnswer
         : topicFallback || staticAnswer;
-    const deepSeekAnswer = await getDeepSeekAnswer(question, context);
+    const localReference = specificTopicFallbacks.has(topicFallback?.id)
+      ? answerToReference(localFallback)
+      : "";
+    const deepSeekAnswer = await getDeepSeekAnswer(question, context, localReference);
     if (deepSeekAnswer) return deepSeekAnswer;
     if (aiFailureReason) {
       return {
@@ -2969,7 +2990,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit7", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit8", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
