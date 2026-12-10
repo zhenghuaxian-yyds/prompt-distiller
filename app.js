@@ -868,6 +868,16 @@
       followups: ["宿舍可以自选吗？", "宿舍门禁几点？", "住宿费多少钱？"]
     },
     {
+      id: "dormitory-repair",
+      test: /(?:宿舍|寝室).*(?:报修|维修|空调坏|漏水|没电|故障)|(?:报修|维修).*(?:宿舍|寝室|空调)/,
+      title: "宿舍设施报修",
+      body: `<p>宿舍设施故障一般先联系宿管或通过学校后勤报修渠道登记，说明楼栋、房间、设施类型和故障情况。维修时长与是否收费取决于故障原因、配件和当期后勤规则。</p><p>当前资料没有珠海科技学院最新统一报修电话、时限和收费表，不能给出固定承诺；不要自行拆修涉及电路、水管或空调设备的部件。</p>`,
+      source: "校园宿舍设施报修通用说明 · 具体以后勤和公寓管理通知为准",
+      sourceKind: "experience",
+      links: [["新生入学须知", "{{source:freshman}}"]],
+      followups: ["宿舍如何调整？", "宿舍门禁几点？", "怎么联系学校？"]
+    },
+    {
       id: "credit-shortfall",
       test: /学分(?:不够|不足|差|缺).*(?:怎么办|怎么补|如何)|怎么.*补学分|补学分/,
       title: "学分不足",
@@ -1524,6 +1534,29 @@
     return "";
   }
 
+  function isCompositeCampusQuestion(question) {
+    const text = normalize(question);
+    if (!/(学校|珠科|学院|专业|课程|学分|绩点|考试|宿舍|食堂|住宿|奖助|国奖|转专业|转学)/.test(text)) {
+      return false;
+    }
+    const domains = [
+      /转专业|转学|换专业|想转|转到|转入|转出/,
+      /奖学金|助学金|资助|国奖|困难生|勤工助学/,
+      /挂科|补考|重修|学分认定|延毕|旷课|处分/,
+      /宿舍|寝室|住宿|报修|维修|空调坏|漏水|没电/,
+      /食堂|饭厅|餐厅|吃饭|好吃/,
+      /招生|录取|志愿|分数线/
+    ].filter((pattern) => pattern.test(text)).length;
+    const aspects = [
+      /申请|办理|报修|维修|找谁|谁负责|流程|材料|准备|条件|认定|能不能|会不会|要不要|怎么算|怎么办/,
+      /什么时候|多久|几点|时间|截止|开门/,
+      /多少钱|费用|收费|出钱|人均|价格/,
+      /哪个|哪家|好吃|推荐/,
+      /坏了|故障|漏水|没电|停水/
+    ].filter((pattern) => pattern.test(text)).length;
+    return domains >= 2 || aspects >= 2;
+  }
+
   function formatDataDate(value) {
     return String(value || "").replace(/-/g, ".");
   }
@@ -1683,6 +1716,34 @@
       && (!rule.reject || !rule.reject.test(text));
   }
 
+  function getKnowledgeKeywordExcerpts(value, pattern, limit = 2) {
+    const text = String(value || "").replace(/\s+/g, " ").trim();
+    const matcher = new RegExp(pattern.source, "g");
+    const excerpts = [];
+    let match;
+    while ((match = matcher.exec(text)) && excerpts.length < limit) {
+      const start = Math.max(0, match.index - 36);
+      const end = Math.min(text.length, match.index + match[0].length + 100);
+      let excerpt = text.slice(start, end);
+      const lastStop = Math.max(
+        excerpt.lastIndexOf("。"),
+        excerpt.lastIndexOf("；"),
+        excerpt.lastIndexOf("，")
+      );
+      if (lastStop >= excerpt.length * 0.55) {
+        excerpt = excerpt.slice(0, lastStop + 1);
+      } else {
+        excerpt = `${excerpt.trimEnd()}……`;
+      }
+      excerpt = excerpt.replace(/^[；，。·•\s]+|[；，。\s]+$/g, "");
+      if (excerpt && !excerpts.some((item) => item.includes(excerpt) || excerpt.includes(item))) {
+        excerpts.push(excerpt);
+      }
+      if (matcher.lastIndex <= match.index) matcher.lastIndex += 1;
+    }
+    return excerpts;
+  }
+
   function getProgramAnswer(text) {
     const programs = loadedProgramKnowledge?.programs;
     if (!Array.isArray(programs) || !programs.length) return null;
@@ -1762,7 +1823,15 @@
       matchedProgram.degree ? `授予${matchedProgram.degree}` : "",
       matchedProgram.credits ? `毕业学分约 ${matchedProgram.credits} 学分` : ""
     ].filter(Boolean).join("，");
-    const positioning = clipKnowledgeText(matchedProgram.positioning, 300);
+    const asksCourses = /核心课程|学什么|学哪些|课程|主干课|数学|编程/.test(text);
+    const asksCredits = /多少学分|学分多少|毕业学分|总学分|修多少学分/.test(text);
+    const asksDegree = /什么学位|授予.*学位|学位是|学制|几年/.test(text);
+    const asksEmployment = /就业|工作|职业|前景|考编|考公|考研/.test(text);
+    const asksExperiment = /实验|实训|实践|动手|设备|教学条件/.test(text);
+    const asksFeature = /特色|优势|亮点/.test(text);
+    const asksGeneral = /怎么样|介绍|好吗|值得|适合/.test(text);
+    const hasSpecificFacet = asksCourses || asksCredits || asksDegree || asksEmployment || asksExperiment || asksFeature;
+    const positioning = clipKnowledgeText(matchedProgram.positioning, 240);
     const coreCourses = clipKnowledgeText(
       String(matchedProgram.coreCourses || "").replace(/^[·•\s]+/, ""),
       280
@@ -1775,12 +1844,82 @@
       String(matchedProgram.career || "").replace(/^[·•\s]+/, ""),
       220
     );
-    const careerAddsDetail = career && !positioning.includes(career.slice(0, 60));
+    const sections = [];
+    const addSection = (label, value) => {
+      if (value) sections.push(`<p><strong>${label}</strong>${escapeHtml(value)}</p>`);
+    };
+
+    if (asksExperiment) {
+      const experimentSentences = [
+        matchedProgram.positioning,
+        matchedProgram.coreCourses,
+        ...(matchedProgram.features || [])
+      ]
+        .map((value) => getKnowledgeKeywordExcerpts(value, /实验室|实验教学|实训中心|实验设备|实验条件/, 1)[0])
+        .filter(Boolean)
+        .slice(0, 2);
+      addSection(
+        "实验与实践：",
+        experimentSentences.length
+          ? experimentSentences.join("；")
+          : "公开专业摘要没有明确说明实验数量或实训频次，需要查看课程大纲和学院教学安排。"
+      );
+    }
+    if (asksCourses) {
+      addSection("核心课程：", coreCourses);
+      if (/数学/.test(text) && coreCourses) {
+        const mathCourses = coreCourses.match(/[^、，。]*数学[^、，。]*/g) || [];
+        addSection(
+          "数学要求：",
+          mathCourses.length
+            ? `公开核心课程中列有${mathCourses.join("、")}。`
+            : "公开核心课程摘要未明确列出数学类课程，具体以完整培养方案为准。"
+        );
+      }
+    }
+    if (asksCredits && matchedProgram.credits) {
+      addSection("毕业学分：", `公开汇总列示约 ${matchedProgram.credits} 学分，具体构成以当年培养方案为准。`);
+    }
+    if (asksDegree && (matchedProgram.degree || matchedProgram.duration)) {
+      addSection(
+        "学制与学位：",
+        [matchedProgram.duration ? `基本学制 ${matchedProgram.duration}` : "", matchedProgram.degree ? `授予${matchedProgram.degree}` : ""]
+          .filter(Boolean)
+          .join("，")
+      );
+    }
+    if (asksEmployment) {
+      const employmentText = career || [
+        matchedProgram.positioning,
+        ...(matchedProgram.features || [])
+      ]
+        .map((value) => getKnowledgeKeywordExcerpts(value, /毕业生|就业|工作|职业|行业|岗位/, 1)[0])
+        .find(Boolean) || "";
+      addSection(
+        "就业方向：",
+        employmentText || "公开专业摘要没有给出明确就业清单，建议结合课程、实习单位和学院就业通知判断。"
+      );
+      if (/考编|考公/.test(text)) {
+        addSection(
+          "报考提示：",
+          "公开专业介绍不能保证某个岗位一定符合报考专业目录；编制类考试要以当年岗位表和招考单位审核为准。"
+        );
+      }
+    }
+    if (asksFeature) {
+      addSection("专业特色：", feature || "公开摘要暂未单独列出专业特色。");
+    }
+    if (asksGeneral || !hasSpecificFacet) {
+      addSection("专业定位：", positioning);
+      if (!asksCourses) addSection("核心课程：", clipKnowledgeText(coreCourses, 180));
+      if (!asksFeature) addSection("培养特色：", feature);
+    }
+    const body = `<p><strong>${escapeHtml(matchedProgram.name)}</strong>${facts ? `，${escapeHtml(facts)}` : ""}。</p>${sections.join("")}<p>公开专业介绍用于判断学习方向；完整教学进程、每学期课程和毕业要求，以教务处当年发布的本专业培养方案为准。</p>`;
 
     return answer(
       matchedProgram.id,
       `${matchedProgram.name}专业`,
-      `<p><strong>${escapeHtml(matchedProgram.name)}</strong>${facts ? `，${escapeHtml(facts)}` : ""}。</p>${positioning ? `<p><strong>专业定位：</strong>${escapeHtml(positioning)}</p>` : ""}${coreCourses ? `<p><strong>核心课程：</strong>${escapeHtml(coreCourses)}</p>` : ""}${feature ? `<p><strong>专业特色：</strong>${escapeHtml(feature)}</p>` : ""}${careerAddsDetail ? `<p><strong>就业方向：</strong>${escapeHtml(career)}</p>` : ""}<p>公开专业介绍适合用来判断学习方向；完整教学进程、每学期课程和毕业要求，以教务处当年发布的本专业培养方案为准。</p>`,
+      body,
       "珠海科技学院官网“专业介绍”公开页面汇总 · 2026-12 整理",
       {
         sourceKind: "compiled",
@@ -2494,7 +2633,8 @@
     const routingQuestion = correctedQuestion || question;
     const isCorrection = Boolean(correctedQuestion);
     const text = normalize(routingQuestion);
-    if (!isCorrection) {
+    const isComposite = isCompositeCampusQuestion(routingQuestion);
+    if (!isCorrection && !isComposite) {
       const quickFact = getQuickFactAnswer(text);
       if (quickFact) return quickFact;
     }
@@ -2519,7 +2659,7 @@
     const math = getMathAnswer(question);
     if (math) return math;
 
-    if (!isCorrection && /专业|学分|学位|课程|培养|学院|怎么样|学什么|学制|就业|前景/.test(text)) {
+    if (!isCorrection && !isComposite && /专业|学分|学位|课程|培养|学院|怎么样|学什么|学制|就业|前景/.test(text)) {
       await ensureProgramKnowledgeLoaded();
       const programAnswer = getProgramAnswer(text);
       if (programAnswer) return programAnswer;
@@ -2531,21 +2671,42 @@
       "transfer-credit",
       "aid-fit",
       "dormitory-change",
+      "dormitory-repair",
       "credit-shortfall",
       "credit-tuition",
       "gpa-policy",
       "exam-discipline"
     ]);
-    const localFallback = specificTopicFallbacks.has(topicFallback?.id)
+    const hasSpecificTopicFallback = specificTopicFallbacks.has(topicFallback?.id);
+    const compositeFallback = isComposite && !hasSpecificTopicFallback
+      ? answer(
+          "composite-fallback",
+          "复合问题需要分开确认",
+          `<p>你的问题同时涉及多个事项，当前模型服务不可用，我不能用单一校园条目拼出一个看似完整、实际遗漏条件的答案。</p><p>建议把问题拆成“专业/身份条件”“办理流程”“费用或时间”分别询问，或以学校最新通知和对应部门答复为准。</p>`,
+          "吉小珠 · 复合问题安全兜底",
+          {
+            sourceKind: "assistant",
+            links: [
+              ["招生常见问答", official.faq],
+              ["官网检索教务通知", official.jwc]
+            ],
+            followups: ["转专业有什么要求？", "奖学金怎么申请？", "宿舍报修找谁？"]
+          }
+        )
+      : null;
+    const localFallback = hasSpecificTopicFallback
       ? topicFallback
-      : staticAnswer.id !== "fallback"
-        ? staticAnswer
-        : topicFallback || staticAnswer;
-    const referenceEntry = specificTopicFallbacks.has(topicFallback?.id)
+      : compositeFallback
+        || (staticAnswer.id !== "fallback"
+          ? staticAnswer
+          : topicFallback || staticAnswer);
+    const referenceEntry = hasSpecificTopicFallback
       ? localFallback
-      : staticAnswer.id !== "fallback"
-        ? staticAnswer
-        : null;
+      : isComposite
+        ? null
+        : staticAnswer.id !== "fallback"
+          ? staticAnswer
+          : null;
     const localReference = answerToReference(referenceEntry);
     const aiQuestion = isCorrection
       ? `用户正在纠正上一轮理解。原话：${question}\n纠正后的真实问题：${routingQuestion}\n请直接回答纠正后的真实问题，不要复述旧答案。`
@@ -3066,7 +3227,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit11", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit13", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
