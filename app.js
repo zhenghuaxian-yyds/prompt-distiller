@@ -62,6 +62,7 @@
   let sourcePolicy = DEFAULT_SOURCE_POLICY;
   let loadedKnowledgeMeta = null;
   let loadedProgramKnowledge = null;
+  let programKnowledgePromise = null;
   let aiRequestTimes = [];
   let aiFailureReason = "";
   let lastWeatherCity = "珠海";
@@ -1543,6 +1544,14 @@
     }
   }
 
+  function ensureProgramKnowledgeLoaded() {
+    if (loadedProgramKnowledge) return Promise.resolve(loadedProgramKnowledge);
+    if (!programKnowledgePromise) {
+      programKnowledgePromise = loadProgramKnowledge();
+    }
+    return programKnowledgePromise;
+  }
+
   function resolveKnowledgeTokens(value) {
     return String(value || "").replace(/\{\{([a-zA-Z0-9:_-]+)\}\}/g, (_, token) => {
       if (token.startsWith("fact:")) {
@@ -1614,24 +1623,46 @@
     }
 
     const asksProgramProfile = /专业|学什么|学哪些|课程|培养|学分|学位|学制|特色|就业|前景|方向|怎么样|好吗|介绍|值得/.test(text);
-    if (!asksProgramProfile || /四级|六级|英语考试|等级考试/.test(text)) return null;
+    if (/四级|六级|英语考试|等级考试/.test(text)) return null;
 
     let matchedProgram = null;
     let matchedLength = 0;
     programs.forEach((program) => {
-      const aliases = [normalize(program.name)];
-      if (program.name.endsWith("学") && program.name.length > 2) {
-        aliases.push(normalize(program.name.slice(0, -1)));
+      const exactName = normalize(program.name);
+      if (exactName && text.includes(exactName) && exactName.length > matchedLength) {
+        matchedProgram = program;
+        matchedLength = exactName.length;
       }
-      aliases.forEach((alias) => {
-        if (alias && text.includes(alias) && alias.length > matchedLength) {
+      if (asksProgramProfile && program.name.endsWith("学") && program.name.length > 2) {
+        const shortName = normalize(program.name.slice(0, -1));
+        if (shortName && text.includes(shortName) && shortName.length > matchedLength) {
           matchedProgram = program;
-          matchedLength = alias.length;
+          matchedLength = shortName.length;
         }
-      });
+      }
     });
 
-    if (!matchedProgram) return null;
+    if (!matchedProgram) {
+      const planned = (loadedProgramKnowledge.plannedPrograms || []).find((program) =>
+        text.includes(normalize(program.name))
+      );
+      if (!planned) return null;
+      return answer(
+        "planned-program",
+        planned.name,
+        `<p><strong>${escapeHtml(planned.name)}</strong>是珠海科技学院 2024 年获批的专业，计划于 2027 年 9 月招生。</p><p>当前公开专业汇总中还没有完整的培养目标、核心课程和学分信息，因此不拿其他院校资料代替。</p><p>如果你准备报考，应重点核对当年招生计划、选科要求和最终发布的培养方案。</p>`,
+        "珠海科技学院专业公开资料汇总 · 计划招生信息",
+        {
+          sourceKind: "compiled",
+          links: [
+            ["专业介绍", official.majors],
+            ["官网检索“康复治疗学”", getOfficialSearchUrl("康复治疗学")],
+            ["引用范围", "./sources.html#programs"]
+          ],
+          followups: ["康复治疗学 2027 年招生吗？", "健康学院有哪些专业？", "转专业有什么要求？"]
+        }
+      );
+    }
 
     const facts = [
       matchedProgram.college ? `隶属${matchedProgram.college}` : "",
@@ -2353,6 +2384,7 @@
     const quickFact = getQuickFactAnswer(text);
     if (quickFact) return quickFact;
 
+    await ensureProgramKnowledgeLoaded();
     const programAnswer = getProgramAnswer(text);
     if (programAnswer) return programAnswer;
 
@@ -2897,7 +2929,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=audit4", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=audit5", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
@@ -2918,7 +2950,7 @@
   });
   initializeVoiceInput();
   adjustTextarea();
-  Promise.all([loadKnowledgeMeta(), loadProgramKnowledge()]).finally(() => {
+  Promise.all([loadKnowledgeMeta(), ensureProgramKnowledgeLoaded()]).finally(() => {
     restoreHistory().catch(() => setIntroVisible(true));
   });
   if (window.matchMedia("(min-width: 821px)").matches) {
