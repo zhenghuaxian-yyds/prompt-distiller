@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
   "pageStatus": {
-    "profileRevalidatedAt": "2026-12-09",
+    "contentReviewedAt": "2026-12-17",
+    "profileRevalidatedAt": "2026-12-17",
     "admissionsCycle": 2026,
     "nextAdmissionsCycle": 2027,
-    "quarterlyReviewDue": "2026-12-15",
+    "quarterlyReviewDue": "2027-03-17",
     "status": "partially-current"
   },
   "sourceUrls": {
@@ -16,7 +17,7 @@
       "display": "18",
       "unit": "二级学院",
       "status": "verified",
-      "lastVerified": "2026-12-09",
+      "lastVerified": "2026-12-17",
       "source": "https://www.zcst.edu.cn/xxjj/list.htm"
     },
     "majorCount": {
@@ -24,7 +25,7 @@
       "display": "71",
       "unit": "本科专业",
       "status": "verified",
-      "lastVerified": "2026-12-09",
+      "lastVerified": "2026-12-17",
       "source": "https://www.zcst.edu.cn/xxjj/list.htm"
     },
     "disciplineCount": {
@@ -49,7 +50,7 @@
       "display": "31,000+",
       "unit": "在校本科生",
       "status": "verified",
-      "lastVerified": "2026-12-09",
+      "lastVerified": "2026-12-17",
       "source": "https://www.zcst.edu.cn/xxjj/list.htm"
     },
     "equipmentValueYuan": {

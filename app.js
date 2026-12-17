@@ -16,11 +16,15 @@
   const mobileAssistantStatus = document.querySelector("#mobileAssistantStatus");
   const toast = document.querySelector("#toast");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const STORAGE_KEY = "ji-xiaozhu-campus-assistant-v3";
+  const STORAGE_KEY = "ji-xiaozhu-campus-assistant-v4";
   const LEGACY_STORAGE_KEYS = [
+    "ji-xiaozhu-campus-assistant-v3",
     "ji-xiaozhu-campus-assistant-v2",
     "zcst-campus-assistant-v1"
   ];
+  const HISTORY_SCHEMA_VERSION = 2;
+  const MAX_HISTORY_RECORDS = 80;
+  const MAX_HISTORY_STORAGE_LENGTH = 4_500_000;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const inputPlaceholder = input?.placeholder || "";
   const aiConfig = window.ZCST_AI_CONFIG || {};
@@ -264,15 +268,89 @@
     return official.search + encodeURIComponent(query);
   }
 
+  const OFFICIAL_SEARCH_INTENTS = [
+    {
+      test: /珠海机场|机场.*(?:学校|珠科|近|方便|交通)/,
+      term: "珠海机场"
+    },
+    {
+      test: /转专业|换专业|转学/,
+      term: "转专业"
+    },
+    {
+      test: /奖学金|助学金|奖助|助学贷款|困难认定/,
+      term: "奖助政策"
+    },
+    {
+      test: /学费|住宿费|收费标准|怎么收费/,
+      term: "收费标准"
+    },
+    {
+      test: /招生计划|招生专业|招生简章|招生政策/,
+      term: "招生政策"
+    },
+    {
+      test: /录取|志愿|分数线/,
+      term: "招生录取"
+    },
+    {
+      test: /宿舍.*(?:报修|维修|坏了)|(?:报修|维修).*宿舍/,
+      term: "宿舍报修"
+    },
+    {
+      test: /宿舍|住宿|寝室|新生.*(?:报到|入学)|报到/,
+      term: "学生宿舍"
+    },
+    {
+      test: /食堂|饭厅|餐厅/,
+      term: "学校食堂"
+    },
+    {
+      test: /图书馆|馆藏|藏书/,
+      term: "图书馆"
+    },
+    {
+      test: /教务|学籍|补考|重修|成绩|学分|学位|毕业/,
+      term: "教务通知"
+    },
+    {
+      test: /健身|体育|运动|球场|操场/,
+      term: "体育设施"
+    },
+    {
+      test: /社团|学生会|学生组织/,
+      term: "学生社团"
+    },
+    {
+      test: /国际|留学|港澳|交换|中外合作/,
+      term: "国际交流"
+    },
+    {
+      test: /专业.*(?:哪些|介绍|设置)|(?:哪些|介绍|设置).*专业/,
+      term: "专业介绍"
+    },
+    {
+      test: /(?:珠科|珠海科技学院|学校).*(?:怎样的|什么样的|什么)学校|学校简介|学校概况|认识珠科|介绍.*(?:珠海科技学院|珠科)/,
+      term: "学校简介"
+    }
+  ];
+
   function getOfficialSearchTerm(question) {
-    const cleaned = String(question || "")
-      .replace(/珠海科技学院|珠科|学校|校园|请问|我想知道|能不能|可以|帮我|查一下|告诉我/g, "")
-      .replace(/有没有|是不是|是否/g, "")
-      .replace(/^有/, "")
+    const source = String(question || "").replace(/\s+/g, " ").trim();
+    const intent = OFFICIAL_SEARCH_INTENTS.find((item) => item.test.test(source));
+    if (intent) return intent.term;
+
+    const cleaned = source
+      .replace(/请问|麻烦|帮我|查一下|我想知道|想知道|告诉我|介绍一下|说说|一下/g, "")
+      .replace(/珠海科技学院|珠科|校园/g, "")
+      .replace(/有没有|是不是|是否|能不能|可不可以|可以/g, "")
+      .replace(/是一所怎样的|是一所什么样的|是一所什么|是怎样的|什么样的|有哪些|有什么|多少个|多少|几个|几点|怎么|怎样|如何|为什么/g, "")
+      .replace(/离学校(?:近|远)?吗?|到学校/g, "")
       .replace(/[?？!！。；;，,、\s]/g, "")
-      .replace(/吗|呢|呀|啊/g, "")
+      .replace(/^有/, "")
+      .replace(/(?:吗|呢|呀|啊)$/g, "")
       .trim();
-    return (cleaned || "校园信息").slice(0, 24);
+    return (cleaned && cleaned !== "学校" ? cleaned : "校园信息").slice(0, 20);
   }
 
   const randomQuestions = [
@@ -2388,6 +2466,27 @@
     };
   }
 
+  function getSchoolOverviewAnswer(text) {
+    const asksOverview =
+      /^(?:请问)?(?:珠海科技学院|珠科|学校)(?:是)?(?:一所)?(?:怎样|什么样|什么)(?:的)?(?:学校|大学|高校)(?:呢|呀)?$/.test(text)
+      || /^(?:请)?(?:简单)?(?:介绍|说说)(?:一下)?(?:珠海科技学院|珠科|学校)(?:吧)?$/.test(text)
+      || /^(?:珠海科技学院|珠科)(?:学校)?简介$/.test(text);
+    if (!asksOverview) return null;
+
+    const overview = knowledge.find((entry) => entry.id === "overview");
+    if (!overview) return null;
+    return answer(
+      overview.id,
+      overview.title,
+      humanizeLocalBody(overview.body, overview.source),
+      overview.source,
+      {
+        links: overview.links,
+        followups: overview.followups
+      }
+    );
+  }
+
   function hasOfficialSourceLink(links = []) {
     return links.some(([, url]) => {
       try {
@@ -2787,6 +2886,53 @@
     });
   }
 
+  function getTrustedInlineUrl(candidate) {
+    try {
+      const url = new URL(candidate);
+      if (url.protocol !== "https:" || url.username || url.password) return null;
+      const hostname = url.hostname.toLowerCase();
+      const trusted = sourcePolicy.officialHostSuffixes.some((suffix) => {
+        const normalizedSuffix = String(suffix || "").toLowerCase().replace(/^\./, "");
+        return normalizedSuffix
+          && (hostname === normalizedSuffix || hostname.endsWith(`.${normalizedSuffix}`));
+      });
+      return trusted ? url : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function linkifyTrustedText(value) {
+    const source = String(value || "");
+    const matcher = /https:\/\/[^\s<>"'，。；：！？、）】》\u3000\u4e00-\u9fff]+/gi;
+    let cursor = 0;
+    let html = "";
+    let match;
+
+    while ((match = matcher.exec(source))) {
+      let candidate = match[0];
+      let trailing = "";
+      const punctuation = candidate.match(/[.,;:!?]+$/);
+      if (punctuation) {
+        trailing = punctuation[0];
+        candidate = candidate.slice(0, -trailing.length);
+      }
+
+      html += escapeHtml(source.slice(cursor, match.index));
+      const url = getTrustedInlineUrl(candidate);
+      if (url) {
+        html += `<a class="inline-source-link" href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(candidate)}</a>`;
+      } else {
+        html += escapeHtml(candidate);
+      }
+      html += escapeHtml(trailing);
+      cursor = match.index + match[0].length;
+    }
+
+    html += escapeHtml(source.slice(cursor));
+    return html.replace(/\n/g, "<br>");
+  }
+
   function getTopicFallbackAnswer(text) {
     const rule = TOPIC_FALLBACK_RULES.find((item) => matchesLocalRule(text, item));
     if (!rule) return null;
@@ -2833,10 +2979,10 @@
   }
 
   function formatAIAnswer(value) {
-    return escapeHtml(String(value || "").trim())
+    return String(value || "").trim()
       .split(/\n{2,}/)
       .filter(Boolean)
-      .map((paragraph) => `<p>${paragraph.replace(/\n/g, "<br>")}</p>`)
+      .map((paragraph) => `<p>${linkifyTrustedText(paragraph)}</p>`)
       .join("");
   }
 
@@ -3046,6 +3192,11 @@
       if (quickFact) return quickFact;
     }
 
+    if (!isCorrection && !isComposite) {
+      const schoolOverview = getSchoolOverviewAnswer(text);
+      if (schoolOverview) return schoolOverview;
+    }
+
     if (
       /(珠海科技学院|珠科|学校).*(在哪|哪里|地址|位置|哪个区|哪个城市)/.test(text) ||
       /(在哪|地址|位置).*(珠海科技学院|珠科)/.test(text)
@@ -3131,23 +3282,15 @@
 
   function scrollToLatest(behavior = "smooth", anchor = null) {
     requestAnimationFrame(() => {
-      const alignLongAnswer = () => {
-        anchor.scrollIntoView({
-          block: "start",
-          inline: "nearest",
-          behavior: "auto"
-        });
+      if (anchor instanceof HTMLElement) {
         const containerTop = chatScroll.getBoundingClientRect().top;
         const anchorTop = anchor.getBoundingClientRect().top;
-        if (anchorTop < containerTop + 11) {
-          chatScroll.scrollTop += anchorTop - containerTop - 14;
-        }
-      };
-      const isLongAnchor = anchor instanceof HTMLElement
-        && anchor.offsetHeight > chatScroll.clientHeight * 0.68;
-      if (isLongAnchor) {
-        alignLongAnswer();
-        window.setTimeout(alignLongAnswer, 120);
+        const target = chatScroll.scrollTop + anchorTop - containerTop - 14;
+        const maxScroll = Math.max(0, chatScroll.scrollHeight - chatScroll.clientHeight);
+        chatScroll.scrollTo({
+          top: Math.min(maxScroll, Math.max(0, target)),
+          behavior: reduceMotion || behavior === "auto" ? "auto" : behavior
+        });
         return;
       }
       chatScroll.scrollTo({
@@ -3158,8 +3301,12 @@
   }
 
   function adjustTextarea() {
+    if (!input.value.trim() && input.value) {
+      input.value = "";
+    }
     input.style.height = "auto";
     input.style.height = `${Math.min(input.scrollHeight, 128)}px`;
+    input.classList.toggle("is-scrollable", input.scrollHeight > 128);
     sendButton.disabled = !input.value.trim() || busy;
   }
 
@@ -3168,27 +3315,32 @@
     sendButton.disabled = value || !input.value.trim();
   }
 
-  function formatTime() {
+  function formatTime(timestamp = Date.now()) {
+    const date = new Date(timestamp);
+    if (!Number.isFinite(date.getTime())) {
+      return formatTime(Date.now());
+    }
     return new Intl.DateTimeFormat("zh-CN", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false
-    }).format(new Date());
+    }).format(date);
   }
 
-  function createUserMessage(question) {
+  function createUserMessage(question, timestamp = Date.now()) {
     const article = document.createElement("article");
     article.className = "message message--user";
     article.innerHTML = `
       <div class="message-content">
         <div class="message-meta">
-          <span>${formatTime()}</span>
+          <span>${formatTime(timestamp)}</span>
           <strong>你</strong>
         </div>
         <div class="message-bubble"><p>${escapeHtml(question)}</p></div>
       </div>
     `;
     messages.appendChild(article);
+    return article;
   }
 
   function createTypingMessage() {
@@ -3207,18 +3359,24 @@
       </div>
     `;
     messages.appendChild(article);
-    scrollToLatest();
     return article;
   }
 
-  function createAssistantMessage(entry) {
+  function formatSourceText(value) {
+    return escapeHtml(String(value || "")).replace(
+      /(\d{4})-(\d{2})/g,
+      '<span class="keep-together">$1-$2</span>'
+    );
+  }
+
+  function createAssistantMessage(entry, timestamp = Date.now()) {
     const article = document.createElement("article");
     article.className = "message message--assistant";
     article.dataset.intent = entry.id;
-    const links = (entry.links || [])
+    const links = (Array.isArray(entry.links) ? entry.links : [])
       .map(([label, url]) => `<a href="${escapeHtml(resolveKnowledgeTokens(url))}" target="_blank" rel="noreferrer">${escapeHtml(resolveKnowledgeTokens(label))}<span aria-hidden="true">↗</span></a>`)
       .join("");
-    const followups = (entry.followups || [])
+    const followups = (Array.isArray(entry.followups) ? entry.followups : [])
       .map((label) => `<button class="followup-button" type="button" data-question="${escapeHtml(label)}">${escapeHtml(label)}</button>`)
       .join("");
 
@@ -3227,14 +3385,14 @@
       <div class="message-content">
         <div class="message-meta">
           <strong>吉小珠</strong>
-          <span>${formatTime()}</span>
+          <span>${formatTime(timestamp)}</span>
         </div>
         <div class="message-bubble">
           ${entry.body}
           ${links ? `<div class="answer-links">${links}</div>` : ""}
           ${entry.serviceNotice ? `<div class="service-notice" role="status">${escapeHtml(entry.serviceNotice)}</div>` : ""}
           <div class="answer-source answer-source--${escapeHtml(entry.sourceKind || "general")}" title="${escapeHtml(entry.sourceLabel || "一般资料")}">
-            ${escapeHtml(entry.source)}
+            <span class="answer-source-text">${formatSourceText(entry.source)}</span>
           </div>
         </div>
         <div class="message-tools">
@@ -3253,12 +3411,53 @@
     return article;
   }
 
-  function saveHistory(question, intent) {
+  function serializeAnswerForHistory(entry) {
+    return {
+      id: String(entry.id || "history"),
+      title: String(entry.title || ""),
+      body: String(entry.body || ""),
+      source: String(entry.source || ""),
+      sourceKind: String(entry.sourceKind || "general"),
+      sourceLabel: String(entry.sourceLabel || "一般资料"),
+      links: (Array.isArray(entry.links) ? entry.links : [])
+        .filter((item) => Array.isArray(item) && item.length >= 2)
+        .map(([label, url]) => [String(label || ""), String(url || "")]),
+      followups: (Array.isArray(entry.followups) ? entry.followups : [])
+        .map((item) => String(item || ""))
+        .filter(Boolean),
+      serviceNotice: String(entry.serviceNotice || "")
+    };
+  }
+
+  function isCompleteHistoryRecord(item) {
+    return item
+      && item.version === HISTORY_SCHEMA_VERSION
+      && typeof item.question === "string"
+      && item.question.trim()
+      && item.answer
+      && typeof item.answer.body === "string"
+      && item.answer.body.trim();
+  }
+
+  function saveHistory(question, answerEntry, askedAt, answeredAt = Date.now()) {
     try {
-      const old = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      const entry = { question, intent, at: Date.now() };
-      const next = [...old, entry].slice(-8);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      const history = Array.isArray(parsed) ? parsed.filter(isCompleteHistoryRecord) : [];
+      history.push({
+        version: HISTORY_SCHEMA_VERSION,
+        question,
+        askedAt,
+        answeredAt,
+        answer: serializeAnswerForHistory(answerEntry)
+      });
+
+      let next = history.slice(-MAX_HISTORY_RECORDS);
+      let serialized = JSON.stringify(next);
+      while (next.length > 1 && serialized.length > MAX_HISTORY_STORAGE_LENGTH) {
+        next = next.slice(1);
+        serialized = JSON.stringify(next);
+      }
+      localStorage.setItem(STORAGE_KEY, serialized);
     } catch {
       // The assistant remains fully usable when storage is unavailable.
     }
@@ -3278,16 +3477,16 @@
     try {
       const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
       if (!Array.isArray(history) || !history.length) return;
+      const restored = history.filter(isCompleteHistoryRecord).slice(-MAX_HISTORY_RECORDS);
+      if (!restored.length) return;
 
       setIntroVisible(false);
-      let lastAnswer = null;
-      for (const item of history.slice(-4)) {
-        if (!item || typeof item.question !== "string") continue;
-        const context = getConversationContext();
-        createUserMessage(item.question);
-        lastAnswer = createAssistantMessage(await findAnswer(item.question, context));
+      let lastUserMessage = null;
+      for (const item of restored) {
+        lastUserMessage = createUserMessage(item.question, item.askedAt);
+        createAssistantMessage(item.answer, item.answeredAt);
       }
-      scrollToLatest("auto", lastAnswer);
+      scrollToLatest("auto", lastUserMessage);
     } catch {
       setIntroVisible(true);
     }
@@ -3506,15 +3705,16 @@
     const trimmed = question.trim();
     if (!trimmed || busy) return;
 
+    const askedAt = Date.now();
     const context = getConversationContext();
     setIntroVisible(false);
     setBusy(true);
-    createUserMessage(trimmed);
+    const userMessage = createUserMessage(trimmed, askedAt);
     input.value = "";
     adjustTextarea();
-    scrollToLatest();
 
     const typing = createTypingMessage();
+    scrollToLatest("auto", userMessage);
     const answerStartedAt = performance.now();
     const answer = await findAnswer(trimmed, context);
     const minimumVisibleTime = reduceMotion ? 60 : 420;
@@ -3523,10 +3723,11 @@
 
     await new Promise((resolve) => window.setTimeout(resolve, delay));
     typing.remove();
-    const answerMessage = createAssistantMessage(answer);
-    saveHistory(trimmed, answer.id);
+    const answeredAt = Date.now();
+    createAssistantMessage(answer, answeredAt);
+    saveHistory(trimmed, answer, askedAt, answeredAt);
     setBusy(false);
-    scrollToLatest("smooth", answerMessage);
+    scrollToLatest("smooth", userMessage);
   }
 
   function clearConversation() {
@@ -3578,13 +3779,42 @@
     ask(input.value);
   });
 
-  input.addEventListener("input", adjustTextarea);
+  let inputComposing = false;
+  input.addEventListener("compositionstart", () => {
+    inputComposing = true;
+  });
+  input.addEventListener("compositionend", () => {
+    inputComposing = false;
+    adjustTextarea();
+  });
+  input.addEventListener("input", () => {
+    if (!inputComposing) adjustTextarea();
+  });
+
+  input.addEventListener("beforeinput", (event) => {
+    if (event.inputType !== "insertLineBreak" || event.shiftKey) return;
+    event.preventDefault();
+    if (!busy && input.value.trim()) {
+      form.requestSubmit();
+    } else if (!input.value.trim()) {
+      input.value = "";
+      adjustTextarea();
+    }
+  });
 
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    if (
+      event.key === "Enter"
+      && !event.shiftKey
+      && !event.isComposing
+      && event.keyCode !== 229
+    ) {
       event.preventDefault();
       if (!sendButton.disabled) {
         form.requestSubmit();
+      } else if (!input.value.trim()) {
+        input.value = "";
+        adjustTextarea();
       }
     }
   });
@@ -3634,7 +3864,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=campus4", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=reliability1", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.

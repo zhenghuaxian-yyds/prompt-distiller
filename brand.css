@@ -1063,3 +1063,170 @@ body {
 .toast {
   font-size: 12px;
 }
+
+/* Interaction, wrapping, and small-screen reliability */
+.voice-button {
+  width: 44px;
+  height: 44px;
+}
+
+.composer textarea {
+  scrollbar-width: none;
+}
+
+.composer textarea::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.ai-note {
+  gap: 4px 10px;
+}
+
+.ai-note span + span::before {
+  content: none;
+  margin: 0;
+}
+
+.official-link {
+  font-size: 12px;
+}
+
+.mobile-page-title {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .mobile-page-title {
+    display: block;
+  }
+
+  .daily-prompts:not(.is-compact) {
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 12px 0 15px;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .daily-prompts:not(.is-compact) > span,
+  .daily-prompts:not(.is-compact) button {
+    flex: 0 0 auto;
+  }
+
+  .conversation {
+    padding: 18px 17px 24px;
+  }
+
+  .message-bubble--welcome {
+    padding: 14px 15px;
+  }
+
+  .welcome-question {
+    margin-bottom: 6px !important;
+    font-size: 20px;
+  }
+
+  .welcome-highlights {
+    gap: 7px 11px;
+    margin-top: 11px;
+    padding-top: 10px;
+  }
+
+  .suggestion-block {
+    margin: 15px 0 4px;
+  }
+
+  .suggestion-heading {
+    margin-bottom: 8px;
+  }
+
+  .suggestion-grid {
+    gap: 8px;
+  }
+
+  .suggestion-card {
+    min-height: 76px;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 9px;
+    padding: 10px 11px;
+  }
+
+  .suggestion-card > i {
+    display: none;
+  }
+
+  .suggestion-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .icon-button,
+  .voice-button,
+  .send-button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .toast {
+    bottom: calc(158px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 28px);
+    text-align: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .conversation {
+    padding: 16px 13px 22px;
+  }
+
+  .suggestion-card {
+    min-height: 72px;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 8px;
+    padding: 9px 10px;
+  }
+
+  .suggestion-card strong {
+    margin-top: 0;
+    margin-bottom: 2px;
+  }
+
+  .suggestion-card small {
+    line-height: 1.35;
+  }
+
+  .suggestion-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (max-height: 820px) and (min-width: 821px) {
+  .conversation {
+    padding-top: 26px;
+    padding-bottom: 22px;
+  }
+
+  .message {
+    margin-bottom: 16px;
+  }
+
+  .daily-prompts:not(.is-compact) {
+    margin-top: 12px;
+    margin-bottom: 14px;
+  }
+
+  .suggestion-block {
+    margin-top: 14px;
+  }
+
+  .suggestion-heading {
+    margin-bottom: 8px;
+  }
+
+  .suggestion-card {
+    min-height: 78px;
+    padding: 12px 14px;
+  }
+}
