@@ -16,15 +16,12 @@
   const mobileAssistantStatus = document.querySelector("#mobileAssistantStatus");
   const toast = document.querySelector("#toast");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const STORAGE_KEY = "ji-xiaozhu-campus-assistant-v4";
-  const LEGACY_STORAGE_KEYS = [
+  const HISTORY_STORAGE_KEYS = [
+    "ji-xiaozhu-campus-assistant-v4",
     "ji-xiaozhu-campus-assistant-v3",
     "ji-xiaozhu-campus-assistant-v2",
     "zcst-campus-assistant-v1"
   ];
-  const HISTORY_SCHEMA_VERSION = 2;
-  const MAX_HISTORY_RECORDS = 80;
-  const MAX_HISTORY_STORAGE_LENGTH = 4_500_000;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const inputPlaceholder = input?.placeholder || "";
   const aiConfig = window.ZCST_AI_CONFIG || {};
@@ -3411,58 +3408,6 @@
     return article;
   }
 
-  function serializeAnswerForHistory(entry) {
-    return {
-      id: String(entry.id || "history"),
-      title: String(entry.title || ""),
-      body: String(entry.body || ""),
-      source: String(entry.source || ""),
-      sourceKind: String(entry.sourceKind || "general"),
-      sourceLabel: String(entry.sourceLabel || "一般资料"),
-      links: (Array.isArray(entry.links) ? entry.links : [])
-        .filter((item) => Array.isArray(item) && item.length >= 2)
-        .map(([label, url]) => [String(label || ""), String(url || "")]),
-      followups: (Array.isArray(entry.followups) ? entry.followups : [])
-        .map((item) => String(item || ""))
-        .filter(Boolean),
-      serviceNotice: String(entry.serviceNotice || "")
-    };
-  }
-
-  function isCompleteHistoryRecord(item) {
-    return item
-      && item.version === HISTORY_SCHEMA_VERSION
-      && typeof item.question === "string"
-      && item.question.trim()
-      && item.answer
-      && typeof item.answer.body === "string"
-      && item.answer.body.trim();
-  }
-
-  function saveHistory(question, answerEntry, askedAt, answeredAt = Date.now()) {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      const history = Array.isArray(parsed) ? parsed.filter(isCompleteHistoryRecord) : [];
-      history.push({
-        version: HISTORY_SCHEMA_VERSION,
-        question,
-        askedAt,
-        answeredAt,
-        answer: serializeAnswerForHistory(answerEntry)
-      });
-
-      let next = history.slice(-MAX_HISTORY_RECORDS);
-      let serialized = JSON.stringify(next);
-      while (next.length > 1 && serialized.length > MAX_HISTORY_STORAGE_LENGTH) {
-        next = next.slice(1);
-        serialized = JSON.stringify(next);
-      }
-      localStorage.setItem(STORAGE_KEY, serialized);
-    } catch {
-      // The assistant remains fully usable when storage is unavailable.
-    }
-  }
-
   function setIntroVisible(visible) {
     const welcome = messages.querySelector("[data-welcome]");
     const dailyPrompts = messages.querySelector(".daily-prompts");
@@ -3473,22 +3418,11 @@
     messages.dataset.hasConversation = visible ? "false" : "true";
   }
 
-  async function restoreHistory() {
+  function clearStoredHistory() {
     try {
-      const history = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      if (!Array.isArray(history) || !history.length) return;
-      const restored = history.filter(isCompleteHistoryRecord).slice(-MAX_HISTORY_RECORDS);
-      if (!restored.length) return;
-
-      setIntroVisible(false);
-      let lastUserMessage = null;
-      for (const item of restored) {
-        lastUserMessage = createUserMessage(item.question, item.askedAt);
-        createAssistantMessage(item.answer, item.answeredAt);
-      }
-      scrollToLatest("auto", lastUserMessage);
+      HISTORY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
     } catch {
-      setIntroVisible(true);
+      // Storage may be unavailable; the conversation remains page-local either way.
     }
   }
 
@@ -3725,7 +3659,6 @@
     typing.remove();
     const answeredAt = Date.now();
     createAssistantMessage(answer, answeredAt);
-    saveHistory(trimmed, answer, askedAt, answeredAt);
     setBusy(false);
     scrollToLatest("smooth", userMessage);
   }
@@ -3736,11 +3669,7 @@
     setIntroVisible(true);
     input.value = "";
     adjustTextarea();
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // Ignore storage restrictions.
-    }
+    clearStoredHistory();
     showToast("已经开启新的对话");
     chatScroll.scrollTo({ top: 0, behavior: "auto" });
     window.setTimeout(() => input.focus({ preventScroll: true }), 50);
@@ -3833,6 +3762,11 @@
   });
 
   resetButton.addEventListener("click", clearConversation);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      window.location.reload();
+    }
+  });
 
   randomQuestionButton.addEventListener("click", () => {
     const available = randomQuestions.filter((question) => question !== input.value.trim());
@@ -3864,7 +3798,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=reliability1", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=startfresh1", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
@@ -3872,12 +3806,7 @@
     });
   }
 
-  try {
-    LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
-  } catch {
-    // Ignore storage restrictions.
-  }
-
+  clearStoredHistory();
   voiceButton?.addEventListener("click", () => {
     if (!recognition) {
       showToast("当前浏览器没有语音识别接口，可改用 Edge、Safari、Chrome，或使用手机系统键盘听写");
@@ -3886,9 +3815,7 @@
   initializeVoiceInput();
   adjustTextarea();
   ensureCampusKnowledgeLoaded();
-  Promise.all([loadKnowledgeMeta(), ensureProgramKnowledgeLoaded()]).finally(() => {
-    restoreHistory().catch(() => setIntroVisible(true));
-  });
+  Promise.all([loadKnowledgeMeta(), ensureProgramKnowledgeLoaded()]).catch(() => {});
   if (window.matchMedia("(min-width: 821px)").matches) {
     window.setTimeout(() => input.focus({ preventScroll: true }), 700);
   }
