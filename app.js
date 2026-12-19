@@ -3246,6 +3246,22 @@
     const asksNearbyFood = /附近|周边|南门|安堂|小吃街|夜市/.test(text) && /好吃|美食|吃饭|宵夜|夜市/.test(text);
     const asksPolicyNotSpace = !asksNearbyFood
       && /多少钱|费用|收费|价格|申请|条件|流程|怎么评|政策|标准|要求|几点|什么时候|怎么样|好吃|推荐|人均|报修|维修/.test(text);
+    const asksProgramChoiceOverview = /王牌专业|优势专业|强势专业|特色专业|专业推荐|(?:哪些|什么)专业.*(?:有意思|值得|推荐)|(?:怎么|如何)选专业/.test(text);
+    if (!isCorrection && !isComposite && asksProgramChoiceOverview) {
+      const strengths = knowledge.find((entry) => entry.id === "strengths");
+      if (strengths) {
+        return answer(
+          strengths.id,
+          strengths.title,
+          humanizeLocalBody(strengths.body, strengths.source),
+          strengths.source,
+          {
+            links: strengths.links,
+            followups: strengths.followups
+          }
+        );
+      }
+    }
     const asksCampusLifeOverview = /校园生活|校园环境|生活条件|生活方便|吃住/.test(text)
       && !/费用|多少钱|收费|报修|维修|转专业|奖学金|助学金|招生|录取|几点|开放时间|门禁/.test(text);
     if (!isCorrection && !isComposite && asksCampusLifeOverview) {
@@ -3542,7 +3558,15 @@
     }
   }
 
+  function positionToast() {
+    const formRect = form.getBoundingClientRect();
+    if (!formRect.width || !formRect.height) return;
+    toast.style.left = `${Math.round(formRect.left + formRect.width / 2)}px`;
+    toast.style.bottom = `${Math.max(24, Math.round(window.innerHeight - formRect.top + 12))}px`;
+  }
+
   function showToast(message) {
+    positionToast();
     toast.textContent = message;
     toast.classList.add("is-visible");
     window.clearTimeout(toastTimer);
@@ -3901,6 +3925,7 @@
       window.location.reload();
     }
   });
+  window.addEventListener("resize", positionToast, { passive: true });
 
   randomQuestionButton.addEventListener("click", () => {
     const available = randomQuestions.filter((question) => question !== input.value.trim());
@@ -3932,7 +3957,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=round3", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=round4", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.

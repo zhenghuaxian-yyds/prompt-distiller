@@ -627,6 +627,15 @@ a {
   letter-spacing: 0.02em;
 }
 
+.chat-identity .chat-name-heading {
+  display: block;
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
 .chat-identity p {
   display: flex;
   align-items: center;
