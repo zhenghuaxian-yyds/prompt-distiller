@@ -5,6 +5,7 @@
   const chatScroll = document.querySelector("#chatScroll");
   const form = document.querySelector("#chatForm");
   const input = document.querySelector("#questionInput");
+  const inputCounter = document.querySelector("#inputCounter");
   const sendButton = document.querySelector("#sendButton");
   const resetButton = document.querySelector("#resetButton");
   const aboutButton = document.querySelector("#aboutButton");
@@ -327,6 +328,10 @@
       term: "专业介绍"
     },
     {
+      test: /校园生活|校园环境|生活条件|生活方便|吃住/,
+      term: "校园生活"
+    },
+    {
       test: /(?:珠科|珠海科技学院|学校).*(?:怎样的|什么样的|什么)学校|学校简介|学校概况|认识珠科|介绍.*(?:珠海科技学院|珠科)/,
       term: "学校简介"
     }
@@ -340,8 +345,9 @@
     const cleaned = source
       .replace(/请问|麻烦|帮我|查一下|我想知道|想知道|告诉我|介绍一下|说说|一下/g, "")
       .replace(/珠海科技学院|珠科|校园/g, "")
+      .replace(/的(?=校园|生活|食堂|宿舍|专业|学校|学院|图书馆)/g, "")
       .replace(/有没有|是不是|是否|能不能|可不可以|可以/g, "")
-      .replace(/是一所怎样的|是一所什么样的|是一所什么|是怎样的|什么样的|有哪些|有什么|多少个|多少|几个|几点|怎么|怎样|如何|为什么/g, "")
+      .replace(/是一所怎样的|是一所什么样的|是一所什么|是怎样的|什么样的|有哪些|有什么|多少个|多少|几个|几点|怎么样|怎么|怎样|如何|为什么/g, "")
       .replace(/离学校(?:近|远)?吗?|到学校/g, "")
       .replace(/[?？!！。；;，,、\s]/g, "")
       .replace(/^有/, "")
@@ -1559,6 +1565,9 @@
 
   let busy = false;
   let toastTimer = null;
+  let activeRequest = null;
+  let activeAiController = null;
+  let requestSequence = 0;
 
   function escapeHtml(value) {
     const div = document.createElement("div");
@@ -2215,6 +2224,43 @@
     }
 
     return null;
+  }
+
+  function getCampusLifeOverviewAnswer() {
+    const kb = loadedCampusKnowledge;
+    const overview = kb?.overview;
+    if (!kb || !overview) return null;
+
+    const dormitoryNames = (kb.dormitoryAreas || []).map((area) => area.name).filter(Boolean);
+    const canteenNames = (kb.canteens || []).map((canteen) => canteen.name).filter(Boolean);
+    const dormitoryText = dormitoryNames.length
+      ? `<strong>${escapeHtml(dormitoryNames.join("、"))}</strong>六个园区`
+      : "六大宿舍园区";
+    const canteenText = canteenNames.length
+      ? `<strong>${escapeHtml(canteenNames.join("、"))}</strong>`
+      : "两大食堂";
+
+    return answer(
+      "campus-life-overview",
+      "校园生活概览",
+      `<p>${escapeHtml(overview.layout || "")}</p>
+      <ul>
+        <li><strong>住宿：</strong>${dormitoryText}，六层回廊式设计。校园空间资料和基础设施资料分别出现 43 栋、42 栋两种公开口径，具体楼栋数量仍需向公寓管理部门核实。</li>
+        <li><strong>餐饮：</strong>${canteenText}共 8 个饭厅。知味园（旧饭）靠近教学区与桂园，膳香园（新饭）位于东北片区、毗邻榕园。</li>
+        <li><strong>图书馆：</strong>${escapeHtml(overview.library || "")}</li>
+      </ul>
+      <p>校园整体生活区与教学区相连；房型、开放时间、档口和园区管理安排可能调整，入学前请再看当年新生入学须知。</p>`,
+      `珠海科技学院校园空间知识库 v${kb.version || "1.0"}（公开资料汇编，非官方发布）`,
+      {
+        sourceKind: "compiled",
+        links: [
+          ["校园空间来源", "./sources.html#campus-spaces"],
+          ["校园风光", official.campus],
+          ["地图导航", official.map]
+        ],
+        followups: ["学校有几个食堂？", "宿舍有哪些园区？", "图书馆有多大？"]
+      }
+    );
   }
 
   function getProgramAnswer(text) {
@@ -2901,7 +2947,7 @@
 
   function linkifyTrustedText(value) {
     const source = String(value || "");
-    const matcher = /https:\/\/[^\s<>"'，。；：！？、）】》\u3000\u4e00-\u9fff]+/gi;
+    const matcher = /https:\/\/[^\s<>"'，。；：！？、）】》\u3000\u4e00-\u9fff]+|(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(?::\d{1,5})?(?:\/[^\s<>"'，。；：！？、）】》\u3000\u4e00-\u9fff]*)?|0756[-—－ ]?\d{7,8}/gi;
     let cursor = 0;
     let html = "";
     let match;
@@ -2909,15 +2955,31 @@
     while ((match = matcher.exec(source))) {
       let candidate = match[0];
       let trailing = "";
-      const punctuation = candidate.match(/[.,;:!?]+$/);
+      const punctuation = candidate.match(/[.,;:!?)\]}]+$/);
       if (punctuation) {
         trailing = punctuation[0];
         candidate = candidate.slice(0, -trailing.length);
       }
 
       html += escapeHtml(source.slice(cursor, match.index));
-      const url = getTrustedInlineUrl(candidate);
-      if (url) {
+      const previous = source[match.index - 1] || "";
+      const next = source[matcher.lastIndex] || "";
+      const isPhone = /^0756/i.test(candidate);
+      const isFullUrl = /^https:\/\//i.test(candidate);
+      const isBareDomain = !isPhone && !isFullUrl;
+      const validPhone = isPhone && !/\d/.test(previous) && !/\d/.test(next);
+      const validDomainBoundary = !isBareDomain || (
+        !/[a-z0-9@._-]/i.test(previous)
+        && !/[a-z0-9_-]/i.test(next)
+      );
+      const url = !isPhone && validDomainBoundary
+        ? getTrustedInlineUrl(isFullUrl ? candidate : `https://${candidate}`)
+        : null;
+
+      if (validPhone) {
+        const digits = candidate.replace(/\D/g, "");
+        html += `<a class="inline-source-link inline-phone-link" href="tel:+86${digits.slice(1)}">${escapeHtml(candidate)}</a>`;
+      } else if (url) {
         html += `<a class="inline-source-link" href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(candidate)}</a>`;
       } else {
         html += escapeHtml(candidate);
@@ -3116,7 +3178,8 @@
     const references = getOfficialReferences(question);
     const contextualQuestion = buildContextualQuestion(question, context, localReference);
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), AI_REQUEST_TIMEOUT);
+    activeAiController = controller;
+    const timeout = window.setTimeout(() => controller.abort("timeout"), AI_REQUEST_TIMEOUT);
     try {
       const response = await fetch(aiProxyUrl, {
         method: "POST",
@@ -3159,6 +3222,9 @@
         }
       );
     } catch (error) {
+      if (controller.signal.reason === "user-cancelled") {
+        return null;
+      }
       aiFailureReason = error?.name === "AbortError"
         ? "自由问答服务响应超时，已切换为本地资料。"
         : "自由问答服务连接失败，已切换为本地资料。";
@@ -3166,6 +3232,7 @@
       return null;
     } finally {
       window.clearTimeout(timeout);
+      if (activeAiController === controller) activeAiController = null;
     }
   }
 
@@ -3179,6 +3246,13 @@
     const asksNearbyFood = /附近|周边|南门|安堂|小吃街|夜市/.test(text) && /好吃|美食|吃饭|宵夜|夜市/.test(text);
     const asksPolicyNotSpace = !asksNearbyFood
       && /多少钱|费用|收费|价格|申请|条件|流程|怎么评|政策|标准|要求|几点|什么时候|怎么样|好吃|推荐|人均|报修|维修/.test(text);
+    const asksCampusLifeOverview = /校园生活|校园环境|生活条件|生活方便|吃住/.test(text)
+      && !/费用|多少钱|收费|报修|维修|转专业|奖学金|助学金|招生|录取|几点|开放时间|门禁/.test(text);
+    if (!isCorrection && !isComposite && asksCampusLifeOverview) {
+      await ensureCampusKnowledgeLoaded();
+      const campusLifeOverview = getCampusLifeOverviewAnswer();
+      if (campusLifeOverview) return campusLifeOverview;
+    }
     if (!isCorrection && !isComposite && asksCampusSpace && !asksPolicyNotSpace) {
       await ensureCampusKnowledgeLoaded();
       const campusSpaceAnswer = getCampusSpaceAnswer(text);
@@ -3214,7 +3288,7 @@
     const math = getMathAnswer(question);
     if (math) return math;
 
-    if (!isCorrection && !isComposite && /专业|学分|学位|课程|培养|学院|怎么样|学什么|学制|就业|前景/.test(text)) {
+    if (!isCorrection && !isComposite) {
       await ensureProgramKnowledgeLoaded();
       const programAnswer = getProgramAnswer(text);
       if (programAnswer) return programAnswer;
@@ -3304,12 +3378,44 @@
     input.style.height = "auto";
     input.style.height = `${Math.min(input.scrollHeight, 128)}px`;
     input.classList.toggle("is-scrollable", input.scrollHeight > 128);
-    sendButton.disabled = !input.value.trim() || busy;
+    const maxLength = Number(input.maxLength);
+    const remaining = maxLength > 0 ? maxLength - input.value.length : 0;
+    if (inputCounter) {
+      const showCounter = maxLength > 0 && remaining <= 40;
+      inputCounter.hidden = !showCounter;
+      inputCounter.textContent = showCounter
+        ? remaining > 0
+          ? `还可 ${remaining} 字`
+          : "已达上限"
+        : "";
+    }
+    updateSendButtonState();
+  }
+
+  function updateSendButtonState() {
+    const canStop = busy;
+    sendButton.disabled = canStop ? false : !input.value.trim();
+    sendButton.classList.toggle("is-stop", canStop);
+    sendButton.setAttribute("aria-label", canStop ? "停止生成" : "发送问题");
+    sendButton.title = canStop ? "停止生成" : "发送";
   }
 
   function setBusy(value) {
     busy = value;
-    sendButton.disabled = value || !input.value.trim();
+    updateSendButtonState();
+  }
+
+  function cancelActiveRequest(announce = true) {
+    if (!activeRequest) return false;
+    activeRequest.cancelled = true;
+    if (activeAiController && !activeAiController.signal.aborted) {
+      activeAiController.abort("user-cancelled");
+    }
+    activeRequest = null;
+    messages.querySelector(".message.typing")?.remove();
+    setBusy(false);
+    if (announce) showToast("已停止生成");
+    return true;
   }
 
   function formatTime(timestamp = Date.now()) {
@@ -3366,7 +3472,16 @@
     );
   }
 
-  function createAssistantMessage(entry, timestamp = Date.now()) {
+  function isSimilarQuestion(first, second) {
+    const a = normalize(first);
+    const b = normalize(second);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const shorter = Math.min(a.length, b.length);
+    return shorter >= 6 && (a.includes(b) || b.includes(a));
+  }
+
+  function createAssistantMessage(entry, timestamp = Date.now(), askedQuestion = "") {
     const article = document.createElement("article");
     article.className = "message message--assistant";
     article.dataset.intent = entry.id;
@@ -3374,6 +3489,7 @@
       .map(([label, url]) => `<a href="${escapeHtml(resolveKnowledgeTokens(url))}" target="_blank" rel="noreferrer">${escapeHtml(resolveKnowledgeTokens(label))}<span aria-hidden="true">↗</span></a>`)
       .join("");
     const followups = (Array.isArray(entry.followups) ? entry.followups : [])
+      .filter((label) => !askedQuestion || !isSimilarQuestion(label, askedQuestion))
       .map((label) => `<button class="followup-button" type="button" data-question="${escapeHtml(label)}">${escapeHtml(label)}</button>`)
       .join("");
 
@@ -3639,6 +3755,8 @@
     const trimmed = question.trim();
     if (!trimmed || busy) return;
 
+    const request = { id: ++requestSequence, cancelled: false };
+    activeRequest = request;
     const askedAt = Date.now();
     const context = getConversationContext();
     setIntroVisible(false);
@@ -3651,19 +3769,23 @@
     scrollToLatest("auto", userMessage);
     const answerStartedAt = performance.now();
     const answer = await findAnswer(trimmed, context);
+    if (request.cancelled) return;
     const minimumVisibleTime = reduceMotion ? 60 : 420;
     const elapsed = performance.now() - answerStartedAt;
     const delay = Math.max(0, minimumVisibleTime - elapsed);
 
     await new Promise((resolve) => window.setTimeout(resolve, delay));
+    if (request.cancelled) return;
     typing.remove();
     const answeredAt = Date.now();
-    createAssistantMessage(answer, answeredAt);
+    createAssistantMessage(answer, answeredAt, trimmed);
+    if (activeRequest === request) activeRequest = null;
     setBusy(false);
     scrollToLatest("smooth", userMessage);
   }
 
   function clearConversation() {
+    cancelActiveRequest(false);
     cancelVoiceInput();
     messages.querySelectorAll(".message:not([data-welcome]), .fallback-note").forEach((element) => element.remove());
     setIntroVisible(true);
@@ -3705,10 +3827,15 @@
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
+    if (busy) {
+      cancelActiveRequest();
+      return;
+    }
     ask(input.value);
   });
 
   let inputComposing = false;
+  let allowShiftEnterLineBreak = false;
   input.addEventListener("compositionstart", () => {
     inputComposing = true;
   });
@@ -3721,31 +3848,38 @@
   });
 
   input.addEventListener("beforeinput", (event) => {
-    if (event.inputType !== "insertLineBreak" || event.shiftKey) return;
+    if (event.inputType !== "insertLineBreak") return;
+    if (event.shiftKey || allowShiftEnterLineBreak) {
+      allowShiftEnterLineBreak = false;
+      return;
+    }
     event.preventDefault();
-    if (!busy && input.value.trim()) {
+    if (busy) return;
+    if (input.value.trim()) {
       form.requestSubmit();
-    } else if (!input.value.trim()) {
+    } else {
       input.value = "";
       adjustTextarea();
     }
   });
 
   input.addEventListener("keydown", (event) => {
-    if (
-      event.key === "Enter"
-      && !event.shiftKey
-      && !event.isComposing
-      && event.keyCode !== 229
-    ) {
-      event.preventDefault();
-      if (!sendButton.disabled) {
-        form.requestSubmit();
-      } else if (!input.value.trim()) {
-        input.value = "";
-        adjustTextarea();
-      }
+    if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+    if (event.shiftKey) {
+      allowShiftEnterLineBreak = true;
+      return;
     }
+    event.preventDefault();
+    if (busy) return;
+    if (input.value.trim()) {
+      form.requestSubmit();
+    } else {
+      input.value = "";
+      adjustTextarea();
+    }
+  });
+  input.addEventListener("keyup", (event) => {
+    if (event.key === "Enter") allowShiftEnterLineBreak = false;
   });
 
   document.addEventListener("click", (event) => {
@@ -3798,7 +3932,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=startfresh1", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=round3", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.

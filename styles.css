@@ -1263,7 +1263,18 @@ a {
 }
 
 .composer textarea::placeholder {
-  color: #a1aaa7;
+  color: #697370;
+  opacity: 1;
+}
+
+.input-counter {
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 0 2px;
+  color: #9c425b;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .send-button {
@@ -1295,6 +1306,24 @@ a {
   cursor: default;
   opacity: 0.28;
   box-shadow: none;
+}
+
+.send-button.is-stop {
+  background: #d91f49;
+  box-shadow: 0 8px 20px rgba(145, 9, 47, 0.2);
+  opacity: 1;
+}
+
+.send-button.is-stop::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.send-button.is-stop svg {
+  display: none;
 }
 
 .send-button svg {
@@ -1334,18 +1363,13 @@ a {
 
 .composer-meta button {
   position: relative;
-  padding: 0;
+  margin: -10px -8px;
+  padding: 11px 8px;
   cursor: pointer;
   color: #7f8986;
   border: 0;
   background: transparent;
   font-size: 8px;
-}
-
-.composer-meta button::after {
-  content: "";
-  position: absolute;
-  inset: -11px -8px;
 }
 
 .composer-meta button:hover {

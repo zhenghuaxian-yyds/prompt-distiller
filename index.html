@@ -23,8 +23,8 @@
   <link rel="manifest" href="./assistant.webmanifest?v=iteration14">
   <link rel="icon" href="./favicon-32.png?v=iteration14" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=iteration14" sizes="180x180">
-  <link rel="stylesheet" href="./styles.css?v=reliability1">
-  <link rel="stylesheet" href="./brand.css?v=reliability1">
+  <link rel="stylesheet" href="./styles.css?v=round3">
+  <link rel="stylesheet" href="./brand.css?v=round3">
 </head>
 <body>
   <div class="page-glow page-glow--one" aria-hidden="true"></div>
@@ -105,13 +105,13 @@
 
     <section class="chat-panel" aria-label="吉小珠问答区">
       <header class="chat-header">
-        <h1 class="sr-only mobile-page-title">吉小珠 · 珠海科技学院校园问答助手</h1>
         <div class="chat-identity">
           <span class="mobile-avatar" aria-hidden="true">
             <img src="./zcst-crest-white.png" alt="">
           </span>
           <div>
-            <h2>吉小珠</h2>
+            <h1 class="mobile-page-title">吉小珠</h1>
+            <h2 class="chat-name-heading">吉小珠</h2>
             <p><span class="status-dot"></span><span id="assistantStatus">校园问答 · 日常聊天 · 在线</span></p>
             <p class="mobile-brand-tagline"><i aria-hidden="true"></i><span id="mobileAssistantStatus">珠海科技学院 · 在线</span></p>
           </div>
@@ -143,8 +143,9 @@
             autocomplete="off"
             enterkeyhint="send"
             aria-label="输入你的问题"
-            aria-describedby="inputHint"
+            aria-describedby="inputHint inputCounter"
           ></textarea>
+          <span class="input-counter" id="inputCounter" hidden></span>
           <button
             class="voice-button"
             id="voiceButton"
@@ -283,6 +284,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./ai-config.js?v=scf1" defer></script>
-  <script src="./app.js?v=startfresh1" defer></script>
+  <script src="./app.js?v=round3" defer></script>
 </body>
 </html>
