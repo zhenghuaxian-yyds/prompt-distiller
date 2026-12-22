@@ -60,6 +60,30 @@
       external: "https://uri.amap.com/search?keyword=%E4%B8%89%E7%81%B6%E9%95%87%E7%BE%8E%E9%A3%9F"
     }
   };
+  const FOOD_PLATFORM_OPTIONS = {
+    milktea: {
+      label: "奶茶/茶饮",
+      query: "珠海科技学院 奶茶",
+      dianping: "https://www.dianping.com/zhuhai/ch10/g34236"
+    },
+    hotpot: {
+      label: "火锅",
+      query: "珠海科技学院 火锅",
+      dianping: "https://www.dianping.com/zhuhai/ch10/g110"
+    },
+    snacks: {
+      label: "小吃快餐",
+      query: "珠海科技学院 小吃",
+      dianping: "https://www.dianping.com/zhuhai/ch10/g112"
+    },
+    general: {
+      label: "美食",
+      query: "珠海科技学院 美食",
+      dianping: "https://www.dianping.com/zhuhai/ch10"
+    }
+  };
+  const MEITUAN_MOBILE_HOME = "https://i.meituan.com/";
+  const ZHUHAI_AIRPORT_EXPRESS_HOME = "https://www.zhjckx.com/";
   const WEATHER_CACHE = new Map();
   const MAX_CONTEXT_TURNS = 4;
   const MAX_CONTEXT_PAYLOAD_LENGTH = 1800;
@@ -796,7 +820,9 @@
       sourceKind: "experience",
       links: [
         ["地图搜索：三灶镇美食", "https://uri.amap.com/search?keyword=%E4%B8%89%E7%81%B6%E9%95%87%E7%BE%8E%E9%A3%9F"],
-        ["地图搜索：金湾华发商都", "https://uri.amap.com/search?keyword=%E9%87%91%E6%B9%BE%E5%8D%8E%E5%8F%91%E5%95%86%E9%83%BD"]
+        ["地图搜索：金湾华发商都", "https://uri.amap.com/search?keyword=%E9%87%91%E6%B9%BE%E5%8D%8E%E5%8F%91%E5%95%86%E9%83%BD"],
+        ["美团搜索：珠科周边美食", "https://i.meituan.com/s/%E7%8F%A0%E6%B5%B7%E7%A7%91%E6%8A%80%E5%AD%A6%E9%99%A2%20%E7%BE%8E%E9%A3%9F"],
+        ["大众点评：珠海美食", "https://www.dianping.com/zhuhai/ch10"]
       ],
       followups: ["学校有几个食堂？", "校园生活怎么样？", "学校在哪？"]
     },
@@ -1934,14 +1960,14 @@
       ["校园风光", official.campus],
       ["地图导航", official.map]
     ];
-    const answerCampus = (id, title, body, pageRefs, followups, sourceKind = "compiled") => answer(
+    const answerCampus = (id, title, body, pageRefs, followups, sourceKind = "compiled", extraLinks = []) => answer(
       id,
       title,
       body,
       `珠海科技学院校园空间知识库 v${kb.version || "1.0"}（公开资料汇编，非官方发布）${getCampusPageLabel(pageRefs)}`,
       {
         sourceKind,
-        links,
+        links: [...links, ...extraLinks],
         followups
       }
     );
@@ -2228,7 +2254,8 @@
           `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p><strong>类别：</strong>${escapeHtml(shop.c)}</p>${shop.t ? `<p><strong>备注：</strong>${escapeHtml(shop.t)}。</p>` : ""}<p>具体门牌、营业时间和经营状态可能变化，出发前请用地图确认。</p>`,
           [],
           ["南门有什么好吃的？", "南门外有哪些公寓？", "南门有哪些生活服务？"],
-          "experience"
+          "experience",
+          shop.c === "餐饮" ? getFoodPlatformLinks(text, shop.n) : []
         );
       }
       const category = /公寓|住宿|租房/.test(text)
@@ -2252,7 +2279,8 @@
           `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p>当前结构化名单共 <mark>${categoryShops.length} 个${escapeHtml(category)}点位</mark>：${escapeHtml(categoryText)}。</p>${countNote}<p>${escapeHtml(nearby.caveat || "")}</p>`,
           [],
           ["南门有什么好吃的？", "南门外有哪些公寓？", "南门有哪些生活服务？"],
-          "experience"
+          "experience",
+          category === "餐饮" ? getFoodPlatformLinks(text) : []
         );
       }
       const structuredSummary = shops.length
@@ -2264,7 +2292,8 @@
         `<p><strong>位置：</strong>${escapeHtml(nearby.location)}</p><p><strong>概况：</strong>${escapeHtml((nearby.features || []).join("；"))}</p>${structuredSummary}<p><strong>提示：</strong>${escapeHtml(nearby.caveat || "")}</p>`,
         [],
         ["学校附近有商场吗？", "南门有什么好吃的？", "快递在哪里取？"],
-        "experience"
+        "experience",
+        /安堂/.test(nearby.name) ? getFoodPlatformLinks(text) : []
       );
     }
 
@@ -2596,7 +2625,9 @@
         realtime: "实时数据",
         assistant: "助手回应",
         compiled: "校方公开资料整理",
-        notice: "校方通知资料"
+        notice: "校方通知资料",
+        transport: "交通官方资料",
+        external: "第三方平台入口"
       };
       return {
         kind: explicitKind,
@@ -3471,6 +3502,10 @@
       await ensureCampusKnowledgeLoaded();
       const curatedMapPlaceAnswer = getCuratedMapPlaceAnswer(text);
       if (curatedMapPlaceAnswer) return curatedMapPlaceAnswer;
+      const airportExpressAnswer = getAirportExpressAnswer(text);
+      if (airportExpressAnswer) return airportExpressAnswer;
+      const lifeServicePlatformAnswer = getLifeServicePlatformAnswer(text);
+      if (lifeServicePlatformAnswer) return lifeServicePlatformAnswer;
     }
     if (!isCorrection && !isComposite && asksCampusSpace && !asksPolicyNotSpace) {
       await ensureCampusKnowledgeLoaded();
@@ -4168,7 +4203,12 @@
         : `${(place.aliases || []).find((alias) => alias.includes("店")) || place.name.replace(/（.*?）/g, "")} · 高德地图`,
       `https://uri.amap.com/search?keyword=${encodeURIComponent(place.externalQuery || place.name)}`
     ]);
-    const links = [...mapLinks, ["校园空间来源", "./sources.html#campus-spaces"]];
+    const platformLinks = intent?.key === "milktea" ? getFoodPlatformLinks("奶茶") : [];
+    const links = [
+      ...mapLinks,
+      ...platformLinks,
+      ["校园空间来源", "./sources.html#campus-spaces"]
+    ];
     const categoryLabel = intent?.label || first.category || "地点";
     const verifiedDates = [...new Set(entries.map((place) => place.verifiedAt).filter(Boolean))].join("、")
       || "近期";
@@ -4235,6 +4275,102 @@
       }
     }
     return null;
+  }
+
+  function detectFoodSearchOption(text, explicitKeyword = "") {
+    if (explicitKeyword) {
+      return {
+        label: explicitKeyword,
+        query: `${explicitKeyword} 珠海科技学院`,
+        dianping: FOOD_PLATFORM_OPTIONS.general.dianping
+      };
+    }
+    const value = normalize(text);
+    if (/奶茶|茶饮|饮品|饮料|冷饮/.test(value)) return FOOD_PLATFORM_OPTIONS.milktea;
+    if (/火锅/.test(value)) return FOOD_PLATFORM_OPTIONS.hotpot;
+    if (/小吃|快餐|宵夜|夜宵/.test(value)) return FOOD_PLATFORM_OPTIONS.snacks;
+    return FOOD_PLATFORM_OPTIONS.general;
+  }
+
+  function getMeituanSearchUrl(keyword) {
+    return `https://i.meituan.com/s/${encodeURIComponent(keyword)}`;
+  }
+
+  function getFoodPlatformLinks(text, explicitKeyword = "") {
+    const option = detectFoodSearchOption(text, explicitKeyword);
+    return [
+      [`美团搜索：${option.label}`, getMeituanSearchUrl(option.query)],
+      [`大众点评珠海${option.label}`, option.dianping]
+    ];
+  }
+
+  function getLifeServicePlatformAnswer(text) {
+    const value = normalize(text);
+    const mentionsMeituan = /美团/.test(value);
+    const mentionsDianping = /大众点评|点评/.test(value);
+    const asksFoodPlatform = /附近|周边|好吃|美食|吃饭|餐饮|奶茶|茶饮|饮品|饮料|冷饮|咖啡|火锅|小吃|快餐|团购|套餐|评分|评价|推荐|外卖/.test(value);
+    if ((!mentionsMeituan && !mentionsDianping) || !asksFoodPlatform) return null;
+
+    const option = detectFoodSearchOption(text);
+    const platformNames = [
+      mentionsMeituan ? "美团" : "",
+      mentionsDianping ? "大众点评" : ""
+    ].filter(Boolean);
+    const links = [];
+    if (mentionsMeituan) {
+      links.push([`美团移动搜索：${option.label}`, getMeituanSearchUrl(option.query)]);
+    }
+    if (mentionsDianping) {
+      links.push([`大众点评珠海${option.label}`, option.dianping]);
+    }
+    links.push([
+      `高德地图：${option.label}`,
+      `https://uri.amap.com/search?keyword=${encodeURIComponent(option.query)}`
+    ]);
+
+    return answer(
+      "food-platform-entry",
+      `${platformNames.join("、")}查看入口`,
+      `<p>美团、大众点评的消费端评分、菜单、排队和优惠数据，没有向普通网页开放可直接查询的搜索 API，所以珠助不能把它们当作校方或高德事实来读取。</p><p>本次可直接搜索 <mark>${escapeHtml(option.query)}</mark>：${mentionsMeituan ? "美团入口会打开官方移动页或在手机上唤起 App" : ""}${mentionsMeituan && mentionsDianping ? "；" : ""}${mentionsDianping ? "大众点评链接已定位到珠海分类页" : ""}。若页面要求登录、验证码或打开 App，属于平台自身的访问限制。</p><p>如果想先看不必登录的校内和周边已收录地点，可以继续问“校内哪里有奶茶”或“茶百道在哪”。</p>`,
+      `${platformNames.join("、")}官方入口 · 不读取实时评分与交易数据`,
+      {
+        sourceKind: "external",
+        links,
+        followups: ["校内哪里有奶茶？", "南门有什么好吃的？", "珠海机场快线怎么坐？"]
+      }
+    );
+  }
+
+  function getAirportExpressAnswer(text) {
+    const info = loadedCampusKnowledge?.airportExpress;
+    if (!info) return null;
+    const value = normalize(text);
+    const mentionsExpress = /机场快线|机场大巴|机场巴士|机场班车/.test(value);
+    const mentionsAirportRoute = /(?:珠海)?机场/.test(value)
+      && /怎么去|怎么走|怎么坐|如何(?:去|到|坐|回)|在哪(?:坐|上车|搭|买票)|哪里(?:坐|上车|搭|买票)|班次|时刻|发车|购票|买票|票价|回学校|回珠科|到学校|到珠科/.test(value);
+    if (!mentionsExpress && !mentionsAirportRoute) return null;
+
+    const serviceRows = (info.services || [])
+      .map((service) => `<li><strong>${escapeHtml(service.direction)}：</strong>${escapeHtml(service.window)}</li>`)
+      .join("");
+    const fromAirport = Array.isArray(info.boarding?.fromAirport)
+      ? info.boarding.fromAirport.join("；")
+      : String(info.boarding?.fromAirport || "");
+    return answer(
+      "airport-express",
+      "珠海机场快线",
+      `<p>珠海科技学院有<strong>珠海机场快线</strong>经停点，官网所示线路为${escapeHtml(info.route)}。</p><ul><li><strong>去机场：</strong>${escapeHtml(info.boarding?.toAirport || "")}</li><li><strong>从机场回校：</strong>${escapeHtml(fromAirport)}</li>${serviceRows}<li><strong>票价：</strong>${escapeHtml(info.fare || "")}</li></ul><p>${escapeHtml(info.scheduleNote || "")}。购票和当天班次请使用${escapeHtml(info.booking || "官方渠道")}，或致电 ${escapeHtml(info.phone || "0756-8111333")}。</p>`,
+      `珠海机场官网机场快线页面（${info.verifiedAt || "近期"} 核验）· 具体班次、票价与经停以当日官方为准`,
+      {
+        sourceKind: "transport",
+        links: [
+          ["珠海机场官网：科技学院经停信息", info.officialPage],
+          ["珠海机场快线：班次查询与购票", info.operatorSite],
+          ["珠海机场：机场交通总览", info.airportTrafficPage]
+        ],
+        followups: ["机场快线在哪里上车？", "珠海机场离学校近吗？", "学校地址是什么？"]
+      }
+    );
   }
 
   function formatMapDistance(distance) {

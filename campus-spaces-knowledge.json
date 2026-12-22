@@ -19,6 +19,35 @@
     "library": "建筑面积5万余平方米，馆藏351.77万册，阅览座位4300余个。",
     "pageRefs": [3, 4]
   },
+  "airportExpress": {
+    "name": "珠海机场快线",
+    "route": "港珠澳大桥口岸 ⇌ 珠海机场（经金湾毛林大酒店、珠海科技学院）",
+    "boarding": {
+      "toAirport": "珠海科技学院（银兴山庄花坛前）",
+      "fromAirport": [
+        "珠海科技学院（银兴山庄门口）",
+        "珠海科技学院（校内交通服务站）"
+      ]
+    },
+    "services": [
+      {
+        "direction": "港珠澳大桥口岸 → 珠海机场",
+        "window": "口岸始发时段 8:30-16:30，共 9 个班次"
+      },
+      {
+        "direction": "珠海机场 → 港珠澳大桥口岸",
+        "window": "机场始发时段 9:30-17:30，共 9 个班次"
+      }
+    ],
+    "fare": "官网页面显示商务车全票 58 元/人、优惠价 38 元/人，具体以当日售票为准",
+    "phone": "0756-8111333",
+    "booking": "微信小程序或公众号“珠海机场快线”",
+    "scheduleNote": "珠海科技学院是中途站，官网仅列始发站时段与班次数，不能把始发时刻直接当成校内发车时刻；出发前须按当天班次查询",
+    "officialPage": "https://www.zhairport.com/content/details_15_33405965.html",
+    "operatorSite": "https://www.zhjckx.com/",
+    "airportTrafficPage": "https://www.zhairport.com/traffic/index.html",
+    "verifiedAt": "2026-12-22"
+  },
   "mapPlaces": [
     {
       "name": "茶瀑布（珠海科技学院店）",

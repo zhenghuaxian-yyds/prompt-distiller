@@ -885,6 +885,39 @@ body {
   line-height: 1.55;
 }
 
+.map-service-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(111, 22, 46, 0.1);
+}
+
+.map-service-links span {
+  width: 100%;
+  color: #7a5260;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.map-service-links a {
+  padding: 6px 10px;
+  color: #8c2140;
+  border: 1px solid rgba(234, 45, 87, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 244, 247, 0.82);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.map-service-links a:hover {
+  color: #fff;
+  background: var(--official-pink);
+}
+
 @media (max-width: 620px) {
   .map-dialog {
     width: calc(100vw - 16px);
@@ -1237,6 +1270,20 @@ body {
   color: #176075;
   border-color: rgba(23, 96, 117, 0.2);
   background: rgba(218, 243, 249, 0.9);
+}
+
+.answer-source--transport::before {
+  content: "交通官方资料";
+  color: #12684f;
+  border-color: rgba(18, 104, 79, 0.22);
+  background: rgba(214, 245, 232, 0.86);
+}
+
+.answer-source--external::before {
+  content: "第三方平台入口";
+  color: #6d4a7c;
+  border-color: rgba(109, 74, 124, 0.2);
+  background: rgba(241, 228, 247, 0.9);
 }
 
 .answer-source--compiled::before {
