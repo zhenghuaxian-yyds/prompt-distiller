@@ -3502,12 +3502,19 @@
       "这次回答简洁、有温度，先解决眼前问题；不确定时直接说“这个我还真不太确定”，不要绕弯子。",
       "这次可以稍微口语化，用“其实吧”“嗯”这类自然停顿，但不要堆语气词，也不要假装自己有真实校园生活经历。"
     ]);
+    const previousSameQuestion = [...context]
+      .reverse()
+      .find((turn) => normalize(turn.question) === normalize(question));
+    const repeatGuidance = previousSameQuestion
+      ? `用户再次问了同一个问题。上一轮已经回答过：“${truncateContextText(previousSameQuestion.answer, 160)}”。这次不要照抄上一轮的开头、比喻或原句，换一个更自然、更口语的角度回应；事实和结论保持一致，但不能复读。`
+      : "";
     const referenceBlock = localReference
       ? `校内资料参考（仅在相关时使用，不要原样照搬）：\n${truncateContextText(localReference, MAX_LOCAL_REFERENCE_LENGTH)}`
       : "";
     const contextualQuestion = [
       identityGuard,
       `表达要求：${toneHint}`,
+      repeatGuidance,
       referenceBlock,
       `当前问题：${question}`
     ].filter(Boolean).join("\n\n");
