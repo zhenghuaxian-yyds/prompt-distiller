@@ -3833,10 +3833,8 @@
         return;
       }
     }
-    window.requestAnimationFrame(() => {
-      applyMapMode(nextMode);
-      window.setTimeout(() => amapMap?.resize(), 80);
-    });
+    applyMapMode(nextMode);
+    window.setTimeout(() => amapMap?.resize(), 120);
   }
 
   function setVoiceListening(value) {
@@ -4245,7 +4243,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=map2", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=map3", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
