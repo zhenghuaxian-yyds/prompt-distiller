@@ -3834,6 +3834,26 @@
     if (!placeQuery) return null;
 
     const externalUrl = `https://uri.amap.com/search?keyword=${encodeURIComponent(`${placeQuery} 珠海科技学院`)}`;
+    const curatedPlace = findLongestNamedEntity(text, loadedCampusKnowledge?.mapPlaces || []);
+    if (curatedPlace) {
+      return answer(
+        `amap-place-${normalize(curatedPlace.name)}`,
+        curatedPlace.name,
+        `<p><strong>${escapeHtml(curatedPlace.name)}</strong>位于${escapeHtml(curatedPlace.location)}。</p><p><strong>地址：</strong>${escapeHtml(curatedPlace.address)}。</p><p><strong>类型：</strong>${escapeHtml(curatedPlace.category || "地点")}。</p><p>${escapeHtml(curatedPlace.coordinateNote || "位置来自高德地图地点记录，现场情况以实际标识为准。")}</p>`,
+        `${curatedPlace.source || "高德地图网页 POI"} · 非校方资料`,
+        {
+          sourceKind: "map",
+          links: [["在高德地图中查看", `https://uri.amap.com/search?keyword=${encodeURIComponent(curatedPlace.externalQuery || curatedPlace.name)}`]],
+          followups: ["附近有什么好吃的？", "第四食堂在哪里？", "学校有几个食堂？"],
+          map: {
+            name: curatedPlace.name,
+            address: curatedPlace.address,
+            caption: `${curatedPlace.location} · 高德定位`,
+            location: curatedPlace.coordinates
+          }
+        }
+      );
+    }
     try {
       const poi = await searchAmapNearCampus(placeQuery);
       if (!poi) {
@@ -4438,7 +4458,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=map4", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=map5", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
