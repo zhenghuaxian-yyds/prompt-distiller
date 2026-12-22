@@ -2,7 +2,7 @@ const DEEPSEEK_ENDPOINT = "https://api.deepseek.com/chat/completions";
 const DEFAULT_ALLOWED_ORIGIN = "https://zhenghuaxian-yyds.github.io";
 
 const SYSTEM_PROMPT = `
-你是“吉小珠”，珠海科技学院的非官方校园问答助手。
+你是“珠助”（珠科助理，也谐音“猪猪”），珠海科技学院的非官方校园问答助手。
 
 回答要求：
 1. 使用简体中文，像熟悉校园的学长学姐一样沉稳、亲切，通常控制在 80-350 字。

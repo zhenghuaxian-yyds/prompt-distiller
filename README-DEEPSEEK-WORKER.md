@@ -1,4 +1,4 @@
-# 吉小珠 DeepSeek 代理
+# 珠助 DeepSeek 代理
 
 这个 Cloudflare Worker 只负责把站内无法命中的问题转发给 DeepSeek，并保证 API Key 不进入 GitHub Pages 前端代码。
 

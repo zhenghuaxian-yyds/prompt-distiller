@@ -2542,7 +2542,7 @@
         ["教务处", official.jwc],
         ["学校简介", official.intro]
       ],
-      source: "吉小珠问答范围说明",
+      source: "珠助问答范围说明",
       followups: ["学校有哪些王牌专业？", "招生办电话是多少？", "新生要准备什么？"]
     };
   }
@@ -2604,7 +2604,7 @@
     if (/Open-Meteo|实时天气|设备时间/.test(source)) {
       return { kind: "realtime", label: "实时数据", text: source };
     }
-    if (/^吉小珠/.test(source)) {
+    if (/^珠助/.test(source)) {
       return { kind: "assistant", label: "助手回应", text: source };
     }
     if (sourcePolicy.mixedAnswerIds.has(id)) {
@@ -2730,7 +2730,7 @@
         "math",
         "简单计算",
         `<p><strong>${escapeHtml(expression)} = ${escapeHtml(formatted)}</strong></p><p>这是本地计算的简单四则运算结果。</p>`,
-        "吉小珠 · 本地计算",
+        "珠助 · 本地计算",
         { followups: ["现在几点？", "你能做什么？", "今天天气怎么样？"] }
       );
     } catch {
@@ -2752,9 +2752,9 @@
     if (identityPattern.test(text)) {
       return answer(
         "identity",
-        "认识吉小珠",
-        `<p>我是 <strong>吉小珠</strong>，一个属于珠海科技学院的校园问答助手。</p><p>我会整理珠科官网和招生网的公开信息，也能陪你打招呼、查日期时间、看天气和做简单计算。遇到不确定的校园政策，我会直接提醒你去核对官方通知。</p>`,
-        "吉小珠 · 助手介绍",
+        "认识珠助",
+        `<p>我是 <strong>珠助</strong>，一个属于珠海科技学院的校园问答助手。</p><p>我会整理珠科官网和招生网的公开信息，也能陪你打招呼、查日期时间、看天气和做简单计算。遇到不确定的校园政策，我会直接提醒你去核对官方通知。</p>`,
+        "珠助 · 助手介绍",
         { followups: ["你能做什么？", "今天珠海天气怎么样？", "珠海科技学院是一所怎样的学校？"] }
       );
     }
@@ -2764,7 +2764,7 @@
         "abilities",
         "我能帮你什么",
         `<p>现在可以直接问我这些：</p><ul><li><strong>珠科资料：</strong>学校概况、专业、招生、转专业、奖助、校园生活、交通。</li><li><strong>日常问题：</strong>问候、致谢、日期、时间、心情聊天、简单笑话。</li><li><strong>实用小工具：</strong>珠海及常见城市实时天气、简单四则运算。</li></ul><p>超出资料范围的问题，我会说明边界，不硬编答案。</p>`,
-        "吉小珠 · 能力说明",
+        "珠助 · 能力说明",
         { followups: ["你好", "今天珠海天气怎么样？", "现在几点？"] }
       );
     }
@@ -2774,7 +2774,7 @@
         "thanks",
         "不用客气",
         `<p>不用客气！能帮上忙就好。还要继续问珠科，或者想让我查一下天气？</p>`,
-        "吉小珠 · 日常对话",
+        "珠助 · 日常对话",
         { followups: ["继续介绍珠科", "今天天气怎么样？", "你能做什么？"] }
       );
     }
@@ -2784,8 +2784,8 @@
       return answer(
         "goodbye",
         isNight ? "晚安" : "下次见",
-        `<p>${isNight ? "晚安，今天辛苦了。祝你睡个好觉。" : "好呀，下次见。需要珠科资料或者看天气时，再来找吉小珠。"}</p>`,
-        "吉小珠 · 日常对话",
+        `<p>${isNight ? "晚安，今天辛苦了。祝你睡个好觉。" : "好呀，下次见。需要珠科资料或者看天气时，再来找珠助。"}</p>`,
+        "珠助 · 日常对话",
         { followups: ["晚安", "明天天气怎么样？", "谢谢你"] }
       );
     }
@@ -2795,7 +2795,7 @@
         "mood",
         "先缓一缓",
         `<p>听起来你现在有点累。先不用急着把所有事情都解决，给自己几分钟喘口气。</p><p>如果只是想放空，可以去操场或图书馆旁边走走；如果想聊聊，也可以告诉我发生了什么。我不一定能替你解决，但会认真听。</p>`,
-        "吉小珠 · 日常对话",
+        "珠助 · 日常对话",
         { followups: ["给我讲个笑话", "学校哪里适合散步？", "今天天气怎么样？"] }
       );
     }
@@ -2805,7 +2805,7 @@
         "affection",
         "谢谢你",
         `<p>谢谢你这么说。我会继续认真回答，也会在不确定的时候明确告诉你。</p>`,
-        "吉小珠 · 日常对话",
+        "珠助 · 日常对话",
         { followups: ["你能做什么？", "你好", "今天天气怎么样？"] }
       );
     }
@@ -2815,7 +2815,7 @@
         "eating",
         "我不吃饭，但我关心你的饭点",
         `<p>我不用吃饭，不过你记得按时吃饭呀。珠科有两大食堂、8 个饭厅，选择还挺多。</p>`,
-        "吉小珠 · 日常对话",
+        "珠助 · 日常对话",
         { followups: ["珠科食堂怎么样？", "校园生活怎么样？", "今天天气怎么样？"] }
       );
     }
@@ -2825,7 +2825,7 @@
         "doing",
         "我在",
         `<p>我在值班。现在可以帮你查珠科资料、看天气、查日期时间，也可以随便聊两句。</p>`,
-        "吉小珠 · 日常对话",
+        "珠助 · 日常对话",
         { followups: ["你能做什么？", "今天珠海天气怎么样？", "珠科是什么学校？"] }
       );
     }
@@ -2835,7 +2835,7 @@
         "joke",
         "珠科限定冷笑话",
         `<p>同学问：“为什么图书馆里不能大声讲笑话？”</p><p>因为大家都怕知识被“笑”掉了……还是去操场笑吧，海风会把尴尬吹走。</p>`,
-        "吉小珠 · 日常对话",
+        "珠助 · 日常对话",
         { followups: ["再来一个", "给我一点学习动力", "今天天气怎么样？"] }
       );
     }
@@ -2845,8 +2845,8 @@
       return answer(
         "greeting",
         greeting,
-        `<p>${greeting}，我是 <strong>吉小珠</strong>。我在，今天想了解珠科，还是想先看看天气？</p>`,
-        "吉小珠 · 日常对话",
+        `<p>${greeting}，我是 <strong>珠助</strong>。我在，今天想了解珠科，还是想先看看天气？</p>`,
+        "珠助 · 日常对话",
         { followups: ["今天珠海天气怎么样？", "珠海科技学院是一所怎样的学校？", "你能做什么？"] }
       );
     }
@@ -3151,7 +3151,7 @@
     if (Array.isArray(context) && context.length) {
       context.slice(-MAX_CONTEXT_TURNS).forEach((turn) => {
         lines.push(`用户：${truncateContextText(turn.question, 90)}`);
-        lines.push(`吉小珠：${truncateContextText(turn.answer, 130)}`);
+        lines.push(`珠助：${truncateContextText(turn.answer, 130)}`);
       });
     }
     const referenceBlock = localReference
@@ -3370,7 +3370,7 @@
           "composite-fallback",
           "复合问题需要分开确认",
           `<p>你的问题同时涉及多个事项，当前模型服务不可用，我不能用单一校园条目拼出一个看似完整、实际遗漏条件的答案。</p><p>建议把问题拆成“专业/身份条件”“办理流程”“费用或时间”分别询问，或以学校最新通知和对应部门答复为准。</p>`,
-          "吉小珠 · 复合问题安全兜底",
+          "珠助 · 复合问题安全兜底",
           {
             sourceKind: "assistant",
             links: [
@@ -3511,7 +3511,7 @@
       <div class="avatar" aria-hidden="true">珠</div>
       <div class="message-content">
         <div class="message-meta">
-          <strong>吉小珠</strong>
+          <strong>珠助</strong>
           <span>正在检索资料</span>
         </div>
         <div class="message-bubble" aria-label="正在检索资料">
@@ -3564,7 +3564,7 @@
       <div class="avatar" aria-hidden="true">珠</div>
       <div class="message-content">
         <div class="message-meta">
-          <strong>吉小珠</strong>
+          <strong>珠助</strong>
           <span>${formatTime(timestamp)}</span>
         </div>
         <div class="message-bubble">
@@ -4440,7 +4440,7 @@
     if (typeof aboutDialog.showModal === "function") {
       aboutDialog.showModal();
     } else {
-      window.alert("吉小珠依据珠海科技学院官网和招生网公开资料整理校园问题，也可以回答问候、日期、时间和天气。具体政策以学校官方发布为准。");
+      window.alert("珠助依据珠海科技学院官网和招生网公开资料整理校园问题，也可以回答问候、日期、时间和天气。具体政策以学校官方发布为准。");
     }
   });
 
@@ -4458,7 +4458,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=map5", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=zhuzhu1", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
