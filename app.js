@@ -11,6 +11,17 @@
   const aboutButton = document.querySelector("#aboutButton");
   const aboutDialog = document.querySelector("#aboutDialog");
   const closeAboutButton = document.querySelector("#closeAboutButton");
+  const mapButton = document.querySelector("#mapButton");
+  const mapDialog = document.querySelector("#mapDialog");
+  const closeMapButton = document.querySelector("#closeMapButton");
+  const mapModeButtons = [...document.querySelectorAll("[data-map-mode]")];
+  const amapShell = document.querySelector("#amapShell");
+  const amapContainer = document.querySelector("#amapContainer");
+  const amapFallback = document.querySelector("#amapFallback");
+  const amapFallbackTitle = document.querySelector("#amapFallbackTitle");
+  const amapFallbackText = document.querySelector("#amapFallbackText");
+  const amapExternalLink = document.querySelector("#amapExternalLink");
+  const amapResults = document.querySelector("#amapResults");
   const randomQuestionButton = document.querySelector("#randomQuestionButton");
   const voiceButton = document.querySelector("#voiceButton");
   const assistantStatus = document.querySelector("#assistantStatus");
@@ -28,6 +39,20 @@
   const aiConfig = window.ZCST_AI_CONFIG || {};
   const aiProxyUrl = String(aiConfig.endpoint || "").trim();
   const aiEnabled = aiConfig.enabled === true && /^https:\/\//.test(aiProxyUrl);
+  const amapConfig = window.ZCST_AMAP_CONFIG || {};
+  const amapKey = String(amapConfig.jsApiKey || "").trim();
+  const amapSecurityJsCode = String(amapConfig.securityJsCode || "").trim();
+  const amapEnabled = amapConfig.enabled === true && Boolean(amapKey);
+  const AMAP_MODES = {
+    campus: {
+      keyword: "珠海科技学院",
+      external: "https://uri.amap.com/search?keyword=%E7%8F%A0%E6%B5%B7%E7%A7%91%E6%8A%80%E5%AD%A6%E9%99%A2"
+    },
+    food: {
+      keyword: "三灶镇美食",
+      external: "https://uri.amap.com/search?keyword=%E4%B8%89%E7%81%B6%E9%95%87%E7%BE%8E%E9%A3%9F"
+    }
+  };
   const WEATHER_CACHE = new Map();
   const MAX_CONTEXT_TURNS = 4;
   const MAX_CONTEXT_PAYLOAD_LENGTH = 1800;
@@ -64,6 +89,17 @@
   };
   let sourcePolicy = DEFAULT_SOURCE_POLICY;
   let loadedKnowledgeMeta = null;
+  let amapLoaderPromise = null;
+  let amapSdkPromise = null;
+  let amapSdk = null;
+  let amapMap = null;
+  let amapGeocoder = null;
+  let amapPlaceSearch = null;
+  let amapCampusCenter = null;
+  let amapCampusMarker = null;
+  let amapInfoWindow = null;
+  let activeMapMode = "campus";
+  let mapRequestVersion = 0;
   let loadedProgramKnowledge = null;
   let programKnowledgePromise = null;
   let loadedCampusKnowledge = null;
@@ -3573,6 +3609,236 @@
     toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 1700);
   }
 
+  function loadAmapScript() {
+    if (window.AMapLoader) return Promise.resolve(window.AMapLoader);
+    if (amapLoaderPromise) return amapLoaderPromise;
+
+    window._AMapSecurityConfig = {
+      securityJsCode: amapSecurityJsCode
+    };
+
+    amapLoaderPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://webapi.amap.com/loader.js";
+      script.async = true;
+      script.dataset.amapLoader = "true";
+      script.addEventListener("load", () => {
+        if (window.AMapLoader) {
+          resolve(window.AMapLoader);
+        } else {
+          amapLoaderPromise = null;
+          reject(new Error("AMAP_LOADER_UNAVAILABLE"));
+        }
+      });
+      script.addEventListener("error", () => {
+        script.remove();
+        amapLoaderPromise = null;
+        reject(new Error("AMAP_LOADER_FAILED"));
+      });
+      document.head.appendChild(script);
+    });
+    return amapLoaderPromise;
+  }
+
+  function ensureAmapLoaded() {
+    if (amapSdk) return Promise.resolve(amapSdk);
+    if (amapSdkPromise) return amapSdkPromise;
+
+    amapSdkPromise = loadAmapScript().then((loader) => loader.load({
+      key: amapKey,
+      version: "2.0",
+      plugins: ["AMap.Geocoder", "AMap.PlaceSearch"]
+    })).then((AMap) => {
+      amapSdk = AMap;
+      return AMap;
+    }).catch((error) => {
+      amapSdkPromise = null;
+      throw error;
+    });
+    return amapSdkPromise;
+  }
+
+  function setMapExternalLink(mode = activeMapMode) {
+    if (!amapExternalLink) return;
+    amapExternalLink.href = AMAP_MODES[mode]?.external || AMAP_MODES.campus.external;
+  }
+
+  function showAmapFallback(title, text, mode = activeMapMode) {
+    if (amapShell) amapShell.hidden = true;
+    if (amapResults) {
+      amapResults.hidden = true;
+      amapResults.innerHTML = "";
+    }
+    if (amapFallback) amapFallback.hidden = false;
+    if (amapFallbackTitle) amapFallbackTitle.textContent = title;
+    if (amapFallbackText) amapFallbackText.textContent = text;
+    setMapExternalLink(mode);
+  }
+
+  function renderAmapResults(items, heading) {
+    if (!amapResults) return;
+    const cards = items.length
+      ? items.map((item) => `
+          <article class="amap-result">
+            <strong>${escapeHtml(item.name || "未命名地点")}</strong>
+            <span>${escapeHtml(item.detail || "")}</span>
+            ${item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ""}
+          </article>
+        `).join("")
+      : `<p class="amap-empty">暂时没有找到可展示的地点，请直接点击下方的外部高德地图按钮。</p>`;
+    amapResults.hidden = false;
+    amapResults.innerHTML = `<div class="amap-results__heading">${escapeHtml(heading)}</div>${cards}`;
+  }
+
+  function initializeAmap(AMap) {
+    if (amapMap) return;
+    amapMap = new AMap.Map(amapContainer, {
+      center: [113.39, 22.05],
+      zoom: 14,
+      viewMode: "2D",
+      resizeEnable: true
+    });
+    amapGeocoder = new AMap.Geocoder({ city: "珠海" });
+    amapPlaceSearch = new AMap.PlaceSearch({
+      map: amapMap,
+      city: "珠海",
+      pageSize: 10,
+      pageIndex: 1,
+      extensions: "base",
+      autoFitView: true
+    });
+  }
+
+  function resolveCampusCenter(AMap) {
+    if (amapCampusCenter) return Promise.resolve(amapCampusCenter);
+    return new Promise((resolve, reject) => {
+      if (!amapGeocoder) {
+        reject(new Error("AMAP_GEOCODER_UNAVAILABLE"));
+        return;
+      }
+      amapGeocoder.getLocation(
+        amapConfig.campusAddress || AMAP_MODES.campus.keyword,
+        (status, result) => {
+          const location = status === "complete" ? result?.geocodes?.[0]?.location : null;
+          if (!location) {
+            reject(new Error("CAMPUS_LOCATION_NOT_FOUND"));
+            return;
+          }
+          amapCampusCenter = [location.lng, location.lat];
+          resolve(amapCampusCenter);
+        }
+      );
+    });
+  }
+
+  function showCampusOnMap(AMap, center) {
+    amapInfoWindow?.close();
+    amapMap.clearMap();
+    amapMap.setZoomAndCenter(16, center);
+    amapCampusMarker = new AMap.Marker({
+      position: center,
+      title: amapConfig.campusKeyword || AMAP_MODES.campus.keyword
+    });
+    amapMap.add(amapCampusMarker);
+    amapInfoWindow = new AMap.InfoWindow({
+      offset: new AMap.Pixel(0, -30),
+      content: `<strong>${escapeHtml(amapConfig.campusKeyword || AMAP_MODES.campus.keyword)}</strong>`
+    });
+    amapInfoWindow.open(amapMap, center);
+    renderAmapResults([{
+      name: amapConfig.campusKeyword || AMAP_MODES.campus.keyword,
+      detail: amapConfig.campusAddress || "",
+      meta: "校园位置"
+    }], "校园位置");
+  }
+
+  function searchFoodOnMap(center, requestVersion) {
+    amapInfoWindow?.close();
+    amapMap.clearMap();
+    renderAmapResults([], "正在检索学校周边 3 公里内的餐饮地点…");
+    amapPlaceSearch.searchNearBy("美食", center, 3000, (status, result) => {
+      if (requestVersion !== mapRequestVersion) return;
+      const pois = status === "complete" ? (result?.poiList?.pois || []) : [];
+      const items = pois.slice(0, 10).map((poi) => {
+        const distance = Number(poi.distance);
+        const meta = Number.isFinite(distance)
+          ? `${distance < 1000 ? `${Math.round(distance)} 米` : `${(distance / 1000).toFixed(1)} 公里`} · 高德地图`
+          : "高德地图";
+        return {
+          name: poi.name,
+          detail: [poi.type, poi.address].filter(Boolean).join(" · "),
+          meta
+        };
+      });
+      renderAmapResults(items, items.length ? "学校周边 3 公里 · 餐饮地点" : "周边餐饮");
+    });
+  }
+
+  async function applyMapMode(mode = "campus") {
+    const nextMode = AMAP_MODES[mode] ? mode : "campus";
+    activeMapMode = nextMode;
+    const requestVersion = ++mapRequestVersion;
+    mapModeButtons.forEach((button) => {
+      const selected = button.dataset.mapMode === nextMode;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-selected", String(selected));
+    });
+    setMapExternalLink(nextMode);
+
+    if (!amapEnabled) {
+      showAmapFallback(
+        "使用高德地图查看",
+        "站内嵌入地图尚未配置 Web 端 JS API Key。你仍可以直接打开高德地图查看校园位置或周边餐饮。",
+        nextMode
+      );
+      return;
+    }
+
+    showAmapFallback("正在加载地图", "正在连接高德地图，请稍候…", nextMode);
+    try {
+      const AMap = await ensureAmapLoaded();
+      if (requestVersion !== mapRequestVersion || !mapDialog?.open) return;
+      if (amapShell) amapShell.hidden = false;
+      if (amapFallback) amapFallback.hidden = true;
+      initializeAmap(AMap);
+      amapMap.resize();
+      const center = await resolveCampusCenter(AMap);
+      if (requestVersion !== mapRequestVersion || !mapDialog?.open) return;
+      if (nextMode === "food") {
+        searchFoodOnMap(center, requestVersion);
+      } else {
+        showCampusOnMap(AMap, center);
+      }
+    } catch {
+      if (requestVersion !== mapRequestVersion) return;
+      showAmapFallback(
+        "站内地图暂时不可用",
+        "高德地图没有成功加载。请检查地图 Key、安全密钥和域名白名单，或直接使用下方外部入口。",
+        nextMode
+      );
+    }
+  }
+
+  function openMapDialog(mode = "campus") {
+    const nextMode = AMAP_MODES[mode] ? mode : "campus";
+    if (!mapDialog) {
+      window.open(AMAP_MODES[nextMode].external, "_blank", "noopener");
+      return;
+    }
+    if (!mapDialog.open) {
+      if (typeof mapDialog.showModal === "function") {
+        mapDialog.showModal();
+      } else {
+        window.open(AMAP_MODES[nextMode].external, "_blank", "noopener");
+        return;
+      }
+    }
+    window.requestAnimationFrame(() => {
+      applyMapMode(nextMode);
+      window.setTimeout(() => amapMap?.resize(), 80);
+    });
+  }
+
   function setVoiceListening(value) {
     voiceListening = value;
     voiceButton.classList.toggle("is-listening", value);
@@ -3907,6 +4173,19 @@
   });
 
   document.addEventListener("click", (event) => {
+    const amapLink = event.target.closest(".answer-links a[href*='uri.amap.com']");
+    if (amapLink) {
+      event.preventDefault();
+      let decodedUrl = amapLink.href;
+      try {
+        decodedUrl = decodeURIComponent(amapLink.href);
+      } catch {
+        // Keep the original URL when it contains an unusual escape sequence.
+      }
+      openMapDialog(/美食/.test(decodedUrl) ? "food" : "campus");
+      return;
+    }
+
     const questionButton = event.target.closest("[data-question]");
     if (questionButton) {
       handleQuestionButton(questionButton);
@@ -3935,6 +4214,15 @@
     input.focus();
   });
 
+  mapButton?.addEventListener("click", () => openMapDialog(activeMapMode));
+  closeMapButton?.addEventListener("click", () => mapDialog?.close());
+  mapDialog?.addEventListener("click", (event) => {
+    if (event.target === mapDialog) mapDialog.close();
+  });
+  mapModeButtons.forEach((button) => {
+    button.addEventListener("click", () => applyMapMode(button.dataset.mapMode));
+  });
+
   aboutButton.addEventListener("click", () => {
     if (typeof aboutDialog.showModal === "function") {
       aboutDialog.showModal();
@@ -3957,7 +4245,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=round4", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=map1", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.

@@ -20,11 +20,11 @@
   <meta name="twitter:image" content="https://zhenghuaxian-yyds.github.io/prompt-distiller/og-image.png">
   <title>吉小珠 · 珠海科技学院问答助手</title>
   <link rel="canonical" href="https://zhenghuaxian-yyds.github.io/prompt-distiller/">
-  <link rel="manifest" href="./assistant.webmanifest?v=iteration14">
-  <link rel="icon" href="./favicon-32.png?v=iteration14" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=iteration14" sizes="180x180">
-  <link rel="stylesheet" href="./styles.css?v=round4">
-  <link rel="stylesheet" href="./brand.css?v=round4">
+  <link rel="manifest" href="./assistant.webmanifest?v=iteration15">
+  <link rel="icon" href="./favicon-32.png?v=iteration15" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=iteration15" sizes="180x180">
+  <link rel="stylesheet" href="./styles.css?v=amap1">
+  <link rel="stylesheet" href="./brand.css?v=amap1">
 </head>
 <body>
   <div class="page-glow page-glow--one" aria-hidden="true"></div>
@@ -117,6 +117,12 @@
           </div>
         </div>
         <div class="header-actions">
+          <button class="icon-button icon-button--map" id="mapButton" type="button" aria-label="打开校园地图" title="校园与周边地图">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z"/>
+              <circle cx="12" cy="10" r="2.2"/>
+            </svg>
+          </button>
           <button class="icon-button" id="resetButton" type="button" aria-label="开始新对话" title="开始新对话">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 12a8 8 0 1 0 2.34-5.66M4 5v4h4"/>
@@ -270,7 +276,7 @@
     <div class="dialog-grid">
       <div><strong>资料口径</strong><span id="aboutDataFreshness">概况最近复核 2026-12-17；招生资料为 2026 年口径，2027 考生务必核对当年通知。</span></div>
       <div><strong>来源分级</strong><span>官方资料、经验性非官方内容、AI 整理和实时数据会使用不同标签，避免把推测当成学校规定。</span></div>
-      <div><strong>隐私说明</strong><span>对话只保留在当前页面，刷新、关闭或重新打开页面后自动清空，不写入浏览器历史存储。天气查询会发送城市坐标；语音权限仅在点击麦克风后请求，转写结果会先写入输入框供你修改，不会自动发送；无法命中的问题会发送给 DeepSeek 代理。</span></div>
+      <div><strong>隐私说明</strong><span>对话只保留在当前页面，刷新、关闭或重新打开页面后自动清空，不写入浏览器历史存储。天气查询会发送城市坐标；打开站内地图时由高德地图提供地图和地点检索；语音权限仅在点击麦克风后请求，转写结果会先写入输入框供你修改，不会自动发送；无法命中的问题会发送给 DeepSeek 代理。</span></div>
       <div><strong>视觉来源</strong><span>粉色、白色及校徽视觉参考珠海科技学院官网《学校标识》。</span></div>
       <div><strong>特别提示</strong><span>这是非官方学习工具，不替代学校正式通知、招生章程或工作人员答复。</span></div>
     </div>
@@ -281,9 +287,39 @@
     </div>
   </dialog>
 
+  <dialog class="map-dialog" id="mapDialog" aria-labelledby="mapDialogTitle">
+    <button class="dialog-close" id="closeMapButton" type="button" aria-label="关闭地图">×</button>
+    <div class="map-dialog__header">
+      <p class="eyebrow eyebrow--dark"><span></span> AMAP CAMPUS GUIDE</p>
+      <h2 id="mapDialogTitle">校园与周边地图</h2>
+      <p>查看珠海科技学院位置，或探索学校周边 3 公里内的餐饮地点。</p>
+    </div>
+    <div class="map-toolbar" role="tablist" aria-label="地图内容">
+      <button class="is-active" type="button" role="tab" aria-selected="true" data-map-mode="campus">校园位置</button>
+      <button type="button" role="tab" aria-selected="false" data-map-mode="food">附近美食</button>
+    </div>
+    <div class="amap-shell" id="amapShell" hidden>
+      <div class="amap-container" id="amapContainer" aria-label="高德地图"></div>
+    </div>
+    <div class="map-fallback" id="amapFallback">
+      <span class="map-fallback__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z"/>
+          <circle cx="12" cy="10" r="2.2"/>
+        </svg>
+      </span>
+      <strong id="amapFallbackTitle">正在准备地图</strong>
+      <p id="amapFallbackText">连接高德地图后，可在这里直接查看校园位置和周边餐饮。</p>
+      <a id="amapExternalLink" href="https://uri.amap.com/search?keyword=%E7%8F%A0%E6%B5%B7%E7%A7%91%E6%8A%80%E5%AD%A6%E9%99%A2" target="_blank" rel="noreferrer">在高德地图中打开 ↗</a>
+    </div>
+    <div class="amap-results" id="amapResults" hidden aria-live="polite"></div>
+    <p class="map-disclaimer">地图与地点数据由高德地图提供，营业状态和位置请以高德地图实时信息为准。</p>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./ai-config.js?v=scf1" defer></script>
-  <script src="./app.js?v=round4" defer></script>
+  <script src="./amap-config.js?v=amap1" defer></script>
+  <script src="./ai-config.js?v=scf2" defer></script>
+  <script src="./app.js?v=map1" defer></script>
 </body>
 </html>

@@ -117,6 +117,14 @@
 - DeepSeek 请求固定 `stream: false`，前端显示“正在检索资料”，收到完整 JSON 后一次性展示
 - 前端 AI 超时收紧到 8 秒；腾讯云函数自身上游超时为 18 秒
 - 部署步骤见 `tencent-scf/README.md`
+
+## 高德地图
+
+- 顶部新增校园地图入口，可切换“校园位置”和“附近美食”
+- 回答中的高德地图链接会在站内地图弹窗打开
+- 支持校园地址地理编码、校园标记和学校周边 3 公里餐饮搜索
+- 未配置 JS API Key 时自动降级为外部高德地图入口，不影响现有功能
+- Key、安全密钥和域名白名单配置见 `README-AMAP.md`
 - 季度核查项目和发布前检查步骤见 `CONTENT-AUDIT.md`
 
 ## 体验与可访问性修复
@@ -166,6 +174,7 @@
 - `styles.css`：基础布局与响应式样式
 - `brand.css`：粉白视觉与校徽识别迭代
 - `ai-config.js`：DeepSeek 代理地址配置
+- `amap-config.js`：高德地图 Web 端 JS API Key 与安全密钥配置
 - `app.js`：校园知识库、日常对话、天气和语音输入逻辑
 - `knowledge-meta.json`：关键事实、核验日期、来源和来源分级策略
 - `programs-knowledge.json`：70 个现有专业的公开介绍结构化摘要
