@@ -3467,6 +3467,11 @@
       const campusLifeOverview = getCampusLifeOverviewAnswer();
       if (campusLifeOverview) return campusLifeOverview;
     }
+    if (!isComposite) {
+      await ensureCampusKnowledgeLoaded();
+      const curatedMapPlaceAnswer = getCuratedMapPlaceAnswer(text);
+      if (curatedMapPlaceAnswer) return curatedMapPlaceAnswer;
+    }
     if (!isCorrection && !isComposite && asksCampusSpace && !asksPolicyNotSpace) {
       await ensureCampusKnowledgeLoaded();
       const campusSpaceAnswer = getCampusSpaceAnswer(text);
@@ -4050,11 +4055,184 @@
       if (!match) continue;
       let term = match[1]
         .replace(/^(?:珠海科技学院|珠科|学校|校园)(?:里面|里|内|的)?/, "")
-        .replace(/(?:那家店|这家店|这个地方|那个地方)$/, "")
+        .replace(/^(?:那个|这个|那家|这家|一家|家)/, "")
+        .replace(/(?:那家店|这家店|那个店|这个店|这个地方|那个地方)$/, "")
         .trim();
       if (term.length < 2 || term.length > 20) continue;
       if (/^(?:你|我|他|她|它|这里|那里|这儿|那儿|这|那|什么|哪里|哪儿|地方)$/.test(term)) continue;
       return term;
+    }
+    return null;
+  }
+
+  const PLACE_CATEGORY_INTENTS = [
+    {
+      key: "milktea",
+      label: "奶茶/茶饮",
+      terms: ["奶茶", "茶饮", "饮品", "饮料", "冷饮"]
+    }
+  ];
+
+  function detectPlaceScope(text) {
+    const value = normalize(text);
+    if (/(?:校内|校园内|学校里面|学校里|学校内|校里|珠科里面|珠科内)/.test(value)) {
+      return "campus";
+    }
+    if (/(?:附近|周边|校外|校门口|南门外|南门|安堂)/.test(value)) {
+      return "nearby";
+    }
+    return "all";
+  }
+
+  function detectPlaceCategoryIntent(text) {
+    const value = normalize(text);
+    for (const intent of PLACE_CATEGORY_INTENTS) {
+      const matched = intent.terms.some((term) => value.includes(normalize(term)));
+      if (!matched) continue;
+      const categoryOnly = value
+        .replace(/(?:校内|校园内|学校里面|学校里|学校内|校里|珠科里面|珠科内|附近|周边|校外|校门口|南门外|南门|安堂)/g, "")
+        .replace(/^(?:请问|想问一下|想知道|帮我查一下|查一下|一下)/, "");
+      const exactCategory = intent.terms.some((term) => categoryOnly === normalize(term));
+      const asksCategory = /(?:哪里|哪儿|哪家|哪些|有啥|买|喝|店|推荐|能买|可以买|想买|想喝)/.test(value);
+      if (exactCategory || asksCategory) return intent;
+    }
+    return null;
+  }
+
+  function findCuratedPlaceCandidates(text, places) {
+    const value = normalize(text);
+    const matches = (places || [])
+      .map((place) => {
+        const names = [place.name, ...(place.aliases || [])]
+          .map(normalize)
+          .filter(Boolean);
+        const matchedLength = names
+          .filter((name) => value.includes(name))
+          .reduce((longest, name) => Math.max(longest, name.length), 0);
+        return { place, matchedLength };
+      })
+      .filter((item) => item.matchedLength > 0);
+    if (!matches.length) return [];
+    const longestMatch = Math.max(...matches.map((item) => item.matchedLength));
+    return matches
+      .filter((item) => item.matchedLength === longestMatch)
+      .map((item) => item.place);
+  }
+
+  function isCuratedPlaceLocationQuery(text, matchedPlaces) {
+    const value = normalize(text);
+    if (/(?:在哪|哪里|哪儿|位置|地址|怎么走|怎么去|哪个门|哪个方向|什么地方|哪栋|几楼)/.test(value)) {
+      return true;
+    }
+    let residual = value;
+    const labels = [...new Set(matchedPlaces.flatMap((place) => [place.name, ...(place.aliases || [])]))]
+      .map(normalize)
+      .filter(Boolean)
+      .sort((first, second) => second.length - first.length);
+    labels.forEach((label) => {
+      residual = residual.replace(label, "");
+    });
+    residual = residual
+      .replace(/^(?:请问|想问一下|想知道|帮我查一下|帮我看看|帮我找|查一下|一下|那个|这个|那家|这家|一家)/, "")
+      .replace(/(?:呀|啊|呢|吗|的|店)$/, "")
+      .replace(/(?:校内|校园内|学校里|学校里面|南门外|南门|附近|周边|安堂)/g, "");
+    return !residual;
+  }
+
+  function filterPlacesByScope(places, scope) {
+    const scoped = scope === "all"
+      ? [...places]
+      : places.filter((place) => place.scope === scope);
+    if (scope === "all") {
+      scoped.sort((first, second) => {
+        const firstRank = first.scope === "campus" ? 0 : 1;
+        const secondRank = second.scope === "campus" ? 0 : 1;
+        return firstRank - secondRank;
+      });
+    }
+    return scoped;
+  }
+
+  function curatedPlaceMatchesCategory(place, intent) {
+    const haystack = normalize([place.category || "", ...(place.tags || [])].join(" "));
+    return intent.terms.some((term) => haystack.includes(normalize(term)));
+  }
+
+  function buildCuratedMapPlacesAnswer(places, intent = null) {
+    const entries = [...places];
+    const first = entries[0];
+    const single = entries.length === 1;
+    const mapLinks = entries.map((place) => [
+      single
+        ? "在高德地图中查看"
+        : `${(place.aliases || []).find((alias) => alias.includes("店")) || place.name.replace(/（.*?）/g, "")} · 高德地图`,
+      `https://uri.amap.com/search?keyword=${encodeURIComponent(place.externalQuery || place.name)}`
+    ]);
+    const links = [...mapLinks, ["校园空间来源", "./sources.html#campus-spaces"]];
+    const categoryLabel = intent?.label || first.category || "地点";
+    const verifiedDates = [...new Set(entries.map((place) => place.verifiedAt).filter(Boolean))].join("、")
+      || "近期";
+    let body = "";
+    if (intent) {
+      body += `<p>按“${escapeHtml(categoryLabel)}”品类筛选，查到 <mark>${entries.length}</mark> 个已收录地点。</p>`;
+    }
+    if (single) {
+      body += `<p><strong>${escapeHtml(first.name)}</strong>位于${escapeHtml(first.location)}。</p><p><strong>地址：</strong>${escapeHtml(first.address)}。</p><p><strong>类型：</strong>${escapeHtml(first.category || "地点")}。</p><p>${escapeHtml(first.coordinateNote || "位置来自高德地图地点记录，现场情况以实际标识为准。")}</p>`;
+    } else {
+      const items = entries
+        .map((place) => `<li><strong>${escapeHtml(place.name)}</strong>：${escapeHtml(place.location)}；${escapeHtml(place.address)}；${escapeHtml(place.category || "地点")}。</li>`)
+        .join("");
+      body += `<ul>${items}</ul><p>以上地点来自高德地图收录记录（核验日期 ${escapeHtml(verifiedDates)}）；校内点位可能使用附近地标定位，具体入口、营业状态与临时调整请以现场标识和地图实时信息为准。</p>`;
+    }
+    const title = single
+      ? first.name
+      : intent
+        ? `已收录的${categoryLabel}地点`
+        : `${first.name}等 ${entries.length} 处地点`;
+    const options = {
+      sourceKind: "map",
+      links,
+      followups: ["校内哪里有奶茶？", "南门有什么好吃的？", "学校有几个食堂？"]
+    };
+    if (Array.isArray(first.coordinates) && first.coordinates.length === 2) {
+      options.map = {
+        name: first.name,
+        address: first.address,
+        caption: single
+          ? `${first.location} · 高德定位`
+          : `首个结果：${first.location} · 高德定位`,
+        location: first.coordinates
+      };
+    }
+    return answer(
+      `amap-curated-${intent ? intent.key : entries.map((place) => normalize(place.name)).join("-")}`,
+      title,
+      body,
+      `高德地图网页 POI（${verifiedDates} 核验）· ${categoryLabel} · 非校方资料`,
+      options
+    );
+  }
+
+  function getCuratedMapPlaceAnswer(text) {
+    const places = loadedCampusKnowledge?.mapPlaces || [];
+    if (!places.length) return null;
+    const scope = detectPlaceScope(text);
+
+    const mentionedPlaces = findCuratedPlaceCandidates(text, places);
+    if (mentionedPlaces.length && isCuratedPlaceLocationQuery(text, mentionedPlaces)) {
+      const scopedPlaces = filterPlacesByScope(mentionedPlaces, scope);
+      if (scopedPlaces.length) return buildCuratedMapPlacesAnswer(scopedPlaces);
+    }
+
+    const categoryIntent = detectPlaceCategoryIntent(text);
+    if (categoryIntent) {
+      const matchingPlaces = filterPlacesByScope(
+        places.filter((place) => curatedPlaceMatchesCategory(place, categoryIntent)),
+        scope
+      );
+      if (matchingPlaces.length) {
+        return buildCuratedMapPlacesAnswer(matchingPlaces, categoryIntent);
+      }
     }
     return null;
   }
@@ -4117,31 +4295,14 @@
   }
 
   async function getMapPlaceAnswer(text) {
-    if (!amapEnabled) return null;
     const placeQuery = extractMapPlaceQuery(text);
     if (!placeQuery) return null;
 
+    const curatedPlaceAnswer = getCuratedMapPlaceAnswer(text);
+    if (curatedPlaceAnswer) return curatedPlaceAnswer;
+    if (!amapEnabled) return null;
+
     const externalUrl = `https://uri.amap.com/search?keyword=${encodeURIComponent(`${placeQuery} 珠海科技学院`)}`;
-    const curatedPlace = findLongestNamedEntity(text, loadedCampusKnowledge?.mapPlaces || []);
-    if (curatedPlace) {
-      return answer(
-        `amap-place-${normalize(curatedPlace.name)}`,
-        curatedPlace.name,
-        `<p><strong>${escapeHtml(curatedPlace.name)}</strong>位于${escapeHtml(curatedPlace.location)}。</p><p><strong>地址：</strong>${escapeHtml(curatedPlace.address)}。</p><p><strong>类型：</strong>${escapeHtml(curatedPlace.category || "地点")}。</p><p>${escapeHtml(curatedPlace.coordinateNote || "位置来自高德地图地点记录，现场情况以实际标识为准。")}</p>`,
-        `${curatedPlace.source || "高德地图网页 POI"} · 非校方资料`,
-        {
-          sourceKind: "map",
-          links: [["在高德地图中查看", `https://uri.amap.com/search?keyword=${encodeURIComponent(curatedPlace.externalQuery || curatedPlace.name)}`]],
-          followups: ["附近有什么好吃的？", "第四食堂在哪里？", "学校有几个食堂？"],
-          map: {
-            name: curatedPlace.name,
-            address: curatedPlace.address,
-            caption: `${curatedPlace.location} · 高德定位`,
-            location: curatedPlace.coordinates
-          }
-        }
-      );
-    }
     try {
       const poi = await searchAmapNearCampus(placeQuery);
       if (!poi) {
