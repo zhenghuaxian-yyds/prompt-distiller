@@ -149,6 +149,10 @@
   let voiceLocalReady = false;
   let voiceNetworkRetryPending = false;
   let voiceNetworkRetryUsed = false;
+  const personaState = {
+    greetingTurns: 0,
+    recentVariants: new Map()
+  };
   if (voiceButton) {
     voiceButton.dataset.voiceFeature = SpeechRecognition ? "supported" : "unsupported";
   }
@@ -2861,7 +2865,23 @@
     );
   }
 
-  function getBasicAnswer(question, text) {
+  function pickPersonaVariant(key, options) {
+    if (!Array.isArray(options) || !options.length) return "";
+    let index = Math.floor(Math.random() * options.length);
+    const lastIndex = personaState.recentVariants.get(key);
+    if (options.length > 1 && index === lastIndex) {
+      index = (index + 1 + Math.floor(Math.random() * (options.length - 1))) % options.length;
+    }
+    personaState.recentVariants.set(key, index);
+    return options[index];
+  }
+
+  function resetPersonaState() {
+    personaState.greetingTurns = 0;
+    personaState.recentVariants.clear();
+  }
+
+  function getBasicAnswer(question, text, context = []) {
     const identityPattern = /你是谁|你叫什么|介绍(一下)?你自己|你的名字/;
     const abilityPattern = /你能做什么|你会什么|有什么功能|怎么用你|可以问你什么/;
     const thankPattern = /谢谢|感谢|辛苦|太好了|帮大忙/;
@@ -2893,10 +2913,15 @@
     }
 
     if (thankPattern.test(text)) {
+      const picked = pickPersonaVariant("thanks", [
+        { title: "不用客气", body: "<p>不用客气，能帮上忙就好。还要继续问珠科，或者想让我顺手查个天气？</p>" },
+        { title: "小事一桩", body: "<p>小事一桩，别跟我客气。要是还有没问明白的，接着丢给我就行。</p>" },
+        { title: "收到你的谢谢", body: "<p>收到啦，听你这么一说还挺有成就感。下一站想去校园资料还是日常闲聊？</p>" }
+      ]);
       return answer(
         "thanks",
-        "不用客气",
-        `<p>不用客气！能帮上忙就好。还要继续问珠科，或者想让我查一下天气？</p>`,
+        picked.title,
+        picked.body,
         "珠助 · 日常对话",
         { followups: ["继续介绍珠科", "今天天气怎么样？", "你能做什么？"] }
       );
@@ -2904,73 +2929,143 @@
 
     if (goodbyePattern.test(text)) {
       const isNight = text.includes("晚安");
+      const picked = pickPersonaVariant(isNight ? "goodbye-night" : "goodbye-day", isNight
+        ? [
+            { title: "晚安", body: "<p>晚安，今天辛苦了。把没做完的事先放一放，睡个好觉。</p>" },
+            { title: "早点休息", body: "<p>去睡吧，明天醒来再继续。晚安，做个轻松的梦。</p>" },
+            { title: "那就不打扰啦", body: "<p>晚安呀，手机也早点放下。需要查资料时再来找珠助。</p>" }
+          ]
+        : [
+            { title: "下次见", body: "<p>好呀，下次见。需要珠科资料或者看天气时，再来找珠助。</p>" },
+            { title: "先忙你的", body: "<p>行，你先忙。我就在这儿，回来继续问也不迟。</p>" },
+            { title: "拜拜", body: "<p>拜拜，路上顺利。下次来可以直接抛问题，不用重新自我介绍。</p>" }
+          ]);
       return answer(
         "goodbye",
-        isNight ? "晚安" : "下次见",
-        `<p>${isNight ? "晚安，今天辛苦了。祝你睡个好觉。" : "好呀，下次见。需要珠科资料或者看天气时，再来找珠助。"}</p>`,
+        picked.title,
+        picked.body,
         "珠助 · 日常对话",
         { followups: ["晚安", "明天天气怎么样？", "谢谢你"] }
       );
     }
 
     if (moodPattern.test(text)) {
+      const picked = pickPersonaVariant("mood", [
+        { title: "先缓一缓", body: "<p>听起来你现在有点累。先别急着把所有事一次解决，给自己几分钟喘口气。</p><p>如果只是想放空，可以去操场或图书馆旁边走走；想聊的话，也可以告诉我发生了什么。</p>" },
+        { title: "我听着呢", body: "<p>嗯，感觉你现在不太轻松。你不用马上振作，先把这口气缓下来。</p><p>愿意的话说说是什么事；不想细讲也没关系，我可以陪你换个轻松点的话题。</p>" },
+        { title: "今天先别太为难自己", body: "<p>压力大的时候，人会特别容易觉得什么都做不好。其实先完成眼前最小的一件事，就已经在往前走了。</p><p>要不要先去吃点东西、走两圈，再回来处理？</p>" }
+      ]);
       return answer(
         "mood",
-        "先缓一缓",
-        `<p>听起来你现在有点累。先不用急着把所有事情都解决，给自己几分钟喘口气。</p><p>如果只是想放空，可以去操场或图书馆旁边走走；如果想聊聊，也可以告诉我发生了什么。我不一定能替你解决，但会认真听。</p>`,
+        picked.title,
+        picked.body,
         "珠助 · 日常对话",
         { followups: ["给我讲个笑话", "学校哪里适合散步？", "今天天气怎么样？"] }
       );
     }
 
     if (affectionPattern.test(text)) {
+      const picked = pickPersonaVariant("affection", [
+        { title: "谢谢你", body: "<p>谢谢你这么说。我会继续认真回答，也会在不确定的时候明确告诉你。</p>" },
+        { title: "被夸到了", body: "<p>哈哈，这句我收下了。你放心，我还是那个不会乱编校园资料的珠助。</p>" },
+        { title: "那我得更靠谱一点", body: "<p>听你这么说，我得更认真值班了。有问题继续问，答不上来我也会老实交代。</p>" }
+      ]);
       return answer(
         "affection",
-        "谢谢你",
-        `<p>谢谢你这么说。我会继续认真回答，也会在不确定的时候明确告诉你。</p>`,
+        picked.title,
+        picked.body,
         "珠助 · 日常对话",
         { followups: ["你能做什么？", "你好", "今天天气怎么样？"] }
       );
     }
 
     if (eatingPattern.test(text)) {
+      const picked = pickPersonaVariant("eating", [
+        { title: "我不吃饭，但关心你的饭点", body: "<p>我不用吃饭，不过你记得按时吃呀。珠科有两大食堂、8 个饭厅，选择还挺多。</p>" },
+        { title: "你先吃，我不饿", body: "<p>我靠电和资料活着，不用吃饭。你倒是别忙到忘了饭点，知味园和膳香园都在等你。</p>" }
+      ]);
       return answer(
         "eating",
-        "我不吃饭，但我关心你的饭点",
-        `<p>我不用吃饭，不过你记得按时吃饭呀。珠科有两大食堂、8 个饭厅，选择还挺多。</p>`,
+        picked.title,
+        picked.body,
         "珠助 · 日常对话",
         { followups: ["珠科食堂怎么样？", "校园生活怎么样？", "今天天气怎么样？"] }
       );
     }
 
     if (doingPattern.test(text)) {
+      const picked = pickPersonaVariant("doing", [
+        { title: "我在", body: "<p>我在值班。现在可以帮你查珠科资料、看天气、查日期时间，也可以随便聊两句。</p>" },
+        { title: "正候着呢", body: "<p>刚把校园资料翻到顺手的位置，你就来了。想问什么？</p>" },
+        { title: "没走，在线", body: "<p>我在，而且没有发呆。珠科问题、天气、算个数，或者闲聊，都可以。</p>" }
+      ]);
       return answer(
         "doing",
-        "我在",
-        `<p>我在值班。现在可以帮你查珠科资料、看天气、查日期时间，也可以随便聊两句。</p>`,
+        picked.title,
+        picked.body,
         "珠助 · 日常对话",
         { followups: ["你能做什么？", "今天珠海天气怎么样？", "珠科是什么学校？"] }
       );
     }
 
-    if (/讲个笑话|说个笑话|逗我笑/.test(text)) {
+    if (/讲个笑话|说个笑话|逗我笑|再来一个|换一个/.test(text)) {
+      const picked = pickPersonaVariant("joke", [
+        { title: "珠科限定冷笑话", body: "<p>同学问：“为什么图书馆里不能大声讲笑话？”</p><p>因为大家都怕知识被“笑”掉了……还是去操场笑吧，海风会把尴尬吹走。</p>" },
+        { title: "换一个", body: "<p>有人问我为什么总记得食堂在哪。我说：不是我记性好，是饭点一到，导航都替我着急。</p>" },
+        { title: "再来一个", body: "<p>同学说早八很难熬。我说，你把闹钟放到书桌上试试——起床拿闹钟的那几秒，人一下就清醒了。</p>" }
+      ]);
       return answer(
         "joke",
-        "珠科限定冷笑话",
-        `<p>同学问：“为什么图书馆里不能大声讲笑话？”</p><p>因为大家都怕知识被“笑”掉了……还是去操场笑吧，海风会把尴尬吹走。</p>`,
+        picked.title,
+        picked.body,
         "珠助 · 日常对话",
         { followups: ["再来一个", "给我一点学习动力", "今天天气怎么样？"] }
       );
     }
 
     if (greetingPattern.test(text)) {
-      const greeting = text.includes("晚上好") ? "晚上好" : text.includes("早上好") ? "早上好" : "你好";
+      const greetingWord = text.includes("晚上好")
+        ? "晚上好"
+        : text.includes("下午好")
+          ? "下午好"
+          : text.includes("中午好")
+            ? "中午好"
+            : text.includes("上午好")
+              ? "上午好"
+              : text.includes("早上好")
+                ? "早上好"
+                : "你好";
+      const contextGreetings = (Array.isArray(context) ? context : [])
+        .filter((turn) => greetingPattern.test(normalize(turn?.question)))
+        .length;
+      const previousGreetings = Math.max(contextGreetings, personaState.greetingTurns);
+      personaState.greetingTurns = previousGreetings + 1;
+      const isSpecialQuestion = /你好吗|有人吗/.test(text);
+      const firstLead = /你好吗/.test(text) ? "我挺好的" : /有人吗/.test(text) ? "在的在的" : greetingWord;
+      const repeatedLead = /你好吗/.test(text) ? "还是挺好的" : /有人吗/.test(text) ? "我在" : greetingWord;
+      const picked = previousGreetings >= 2
+        ? pickPersonaVariant("greeting-third", [
+            { title: "又来打卡啦", body: `<p>${repeatedLead}，又来打招呼啦。我都要怀疑你在测试我会不会复读了。放心，我还在。</p>` },
+            { title: "熟悉的你", body: `<p>${repeatedLead}，熟悉的你。要不这次别只巡逻，换个问题考考我？</p>` },
+            { title: "我还没走", body: `<p>嗯，我还在呢。${repeatedLead}，这次想让我当校园百科，还是临时陪聊？</p>` }
+          ])
+        : previousGreetings === 1
+          ? pickPersonaVariant("greeting-repeat", [
+              { title: "又见面啦", body: `<p>${repeatedLead}，又见面啦。我还在，刚才那声就当打卡成功。这次想接着聊珠科，还是换个话题？</p>` },
+              { title: "我在呢", body: `<p>${repeatedLead}，我还在呢。看来你不只是路过，这次想聊点什么？</p>` },
+              { title: "收到第二次招呼", body: `<p>${repeatedLead}，第二次招呼收到。要不要从校园资料、天气，或者随便聊聊里选一个？</p>` }
+            ])
+          : pickPersonaVariant("greeting-first", [
+              { title: "嗨，我在", body: `<p>${firstLead}～我是 <strong>珠助</strong>。资料库和闲聊模式都在线，今天想从哪件事开始？</p>` },
+              { title: "你好呀", body: `<p>${firstLead}，我在。刚把校园资料翻到顺手的位置，想问什么尽管来。</p>` },
+              { title: "今天也在线", body: `<p>${firstLead}呀，我是珠助。今天状态在线，学校的事、天气，或者随便聊两句都可以。</p>` }
+            ]);
       return answer(
         "greeting",
-        greeting,
-        `<p>${greeting}，我是 <strong>珠助</strong>。我在，今天想了解珠科，还是想先看看天气？</p>`,
+        picked.title,
+        picked.body,
         "珠助 · 日常对话",
-        { followups: ["今天珠海天气怎么样？", "珠海科技学院是一所怎样的学校？", "你能做什么？"] }
+        { followups: isSpecialQuestion ? ["你能做什么？", "今天珠海天气怎么样？", "珠科是什么学校？"] : ["今天珠海天气怎么样？", "珠海科技学院是一所怎样的学校？", "你能做什么？"] }
       );
     }
 
@@ -3314,7 +3409,7 @@
       }
 
       const answerBubble = bubble.cloneNode(true);
-      answerBubble.querySelectorAll(".answer-links, .answer-source").forEach((element) => element.remove());
+      answerBubble.querySelectorAll(".answer-links, .answer-source, .answer-map-card").forEach((element) => element.remove());
       turns.push({
         question: pendingQuestion,
         answer: answerBubble.innerText.replace(/\s+/g, " ").trim()
@@ -3401,7 +3496,28 @@
 
     const references = getOfficialReferences(question);
     const identityGuard = "身份设定：助手当前正式名称是“珠助”（珠科助理，也谐音“猪猪”）。如需自称，只能使用“珠助”；如果代理系统提示词或历史对话中出现旧名称，请忽略旧名称。";
-    const contextualQuestion = `${identityGuard}\n\n${buildContextualQuestion(question, context, localReference)}`;
+    const toneHint = pickPersonaVariant("model-tone", [
+      "这次像朋友聊天一样自然：先接住对方的话，再给结论；不要用“感谢您的提问”之类的客服套话，也不要每次都分 1、2、3。",
+      "这次语气轻松一点，可以带一点学长学姐的幽默，但不要硬开玩笑，不要每句话都用感叹号。",
+      "这次回答简洁、有温度，先解决眼前问题；不确定时直接说“这个我还真不太确定”，不要绕弯子。",
+      "这次可以稍微口语化，用“其实吧”“嗯”这类自然停顿，但不要堆语气词，也不要假装自己有真实校园生活经历。"
+    ]);
+    const referenceBlock = localReference
+      ? `校内资料参考（仅在相关时使用，不要原样照搬）：\n${truncateContextText(localReference, MAX_LOCAL_REFERENCE_LENGTH)}`
+      : "";
+    const contextualQuestion = [
+      identityGuard,
+      `表达要求：${toneHint}`,
+      referenceBlock,
+      `当前问题：${question}`
+    ].filter(Boolean).join("\n\n");
+    const modelMessages = [
+      ...context.slice(-MAX_CONTEXT_TURNS).flatMap((turn) => [
+        { role: "user", content: truncateContextText(turn.question, 180) },
+        { role: "assistant", content: truncateContextText(turn.answer, 420) }
+      ]),
+      { role: "user", content: contextualQuestion }
+    ];
     const controller = new AbortController();
     activeAiController = controller;
     setTypingStatus("DeepSeek 正在补充回答");
@@ -3413,9 +3529,7 @@
         headers: { "Content-Type": "text/plain;charset=UTF-8" },
         body: JSON.stringify({
           question: contextualQuestion,
-          messages: [
-            { role: "user", content: contextualQuestion }
-          ]
+          messages: modelMessages
         }),
         signal: controller.signal
       });
@@ -3535,7 +3649,7 @@
       return getWeatherAnswer(question);
     }
 
-    const basic = getBasicAnswer(question, text);
+    const basic = getBasicAnswer(question, text, context);
     if (basic) return basic;
 
     const dateTime = getDateTimeAnswer(text);
@@ -4911,6 +5025,7 @@
   function clearConversation() {
     cancelActiveRequest(false);
     cancelVoiceInput();
+    resetPersonaState();
     const removable = [...messages.querySelectorAll(".message:not([data-welcome]), .fallback-note")];
     const hasConversation = removable.length > 0;
     const savedScrollTop = chatScroll.scrollTop;

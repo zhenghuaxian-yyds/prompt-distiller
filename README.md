@@ -169,9 +169,20 @@
 - 计算器改用递归下降解析器，移除 `Function()`，支持全角符号、百分号和中文四则表达，并排除日期与电话号码误识别
 - AI 回答支持安全 Markdown 渲染、可信校方链接与 `0756` 电话链接
 - 新增“开始新对话”5.5 秒撤销、长对话“回到底部”、软键盘视口适配和复制提示复位
-- Service Worker 升级为 `zhuzhu-shell-v5`：HTML 网络优先，静态资源先返回缓存并在后台更新
+- Service Worker 升级为 `zhuzhu-shell-v6`：HTML 网络优先，静态资源先返回缓存并在后台更新
 - “关于珠助”中的季度核查入口改为可发布、可离线访问的 `sources.html#audit`
 - 移动端修复标题重复和热区被压缩问题，在 1440×900、375×812 视口完成浏览器检查
+
+## 人设与对话自然度
+
+- 本地问候、感谢、告别、关心、夸赞、在吗和笑话使用多套自然表达，并避免同一会话连续复读
+- `getBasicAnswer()` 会读取最近 4 轮上下文并统计历史问候；首次、第二次和再次问候使用不同回应池
+- 同一会话重复发送“你好”时，会从“又见面啦”“我还在呢”等回应中变化，而不是固定复读第一句
+- 新建对话或撤销后重置本地人设状态；恢复对话时仍会从消息上下文重新统计历史问候
+- DeepSeek 请求改为真正的 `user/assistant` 结构化 messages，携带最近 4 轮问答，不再把整段历史塞进单条 user 消息
+- 腾讯云函数默认 `temperature=0.95`、`frequency_penalty=0.6`、`presence_penalty=0.25`、`max_tokens=650`，不传 `seed`
+- 可通过 `DEEPSEEK_TEMPERATURE`、`DEEPSEEK_FREQUENCY_PENALTY`、`DEEPSEEK_PRESENCE_PENALTY`、`DEEPSEEK_MAX_TOKENS` 环境变量覆盖
+- 系统提示加入“不要客服腔、不要每答必列清单、不要每句感叹号”等约束，并限制每次随机表达侧重点
 
 ## 视觉与品牌修正
 
