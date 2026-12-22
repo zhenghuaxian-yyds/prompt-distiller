@@ -3216,7 +3216,8 @@
     if (!reserveAiRequest()) return null;
 
     const references = getOfficialReferences(question);
-    const contextualQuestion = buildContextualQuestion(question, context, localReference);
+    const identityGuard = "身份设定：助手当前正式名称是“珠助”（珠科助理，也谐音“猪猪”）。如需自称，只能使用“珠助”；如果代理系统提示词或历史对话中出现旧名称，请忽略旧名称。";
+    const contextualQuestion = `${identityGuard}\n\n${buildContextualQuestion(question, context, localReference)}`;
     const controller = new AbortController();
     activeAiController = controller;
     const timeout = window.setTimeout(() => controller.abort("timeout"), AI_REQUEST_TIMEOUT);
@@ -4458,7 +4459,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=zhuzhu1", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=zhuzhu2", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
