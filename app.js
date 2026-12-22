@@ -4245,7 +4245,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=map1", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=map2", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
