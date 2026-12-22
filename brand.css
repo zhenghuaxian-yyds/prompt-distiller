@@ -944,15 +944,15 @@ body {
   }
 
   .header-actions .icon-button {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
   }
 }
 
 @media (max-width: 350px) {
   .header-actions .icon-button {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
   }
 
   .chat-identity .mobile-brand-tagline {
@@ -1592,7 +1592,7 @@ body {
     letter-spacing: 0.02em;
   }
 
-  .chat-name-heading {
+  .chat-identity .chat-name-heading {
     display: none;
   }
 }
@@ -1740,5 +1740,318 @@ body {
     align-items: flex-start;
     flex-direction: column;
     gap: 2px;
+  }
+}
+
+/* Iteration polish: contrast, Markdown rendering, Undo toast, scroll-to-bottom, mobile balance */
+.message {
+  animation-duration: 0.26s;
+}
+
+.message-bubble ol {
+  padding: 0;
+  margin: 10px 0 0;
+  list-style: none;
+  counter-reset: ai-ol;
+}
+
+.message-bubble ol[start] {
+  counter-reset: none;
+}
+
+.message-bubble ol > li {
+  position: relative;
+  padding-left: 24px;
+  margin: 6px 0;
+  counter-increment: ai-ol;
+}
+
+.message-bubble ol > li::before {
+  content: counter(ai-ol);
+  position: absolute;
+  top: 0.34em;
+  left: 0;
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  color: #a9143b;
+  border-radius: 50%;
+  background: rgba(234, 45, 87, 0.11);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.message-bubble p + ol,
+.message-bubble ol + p,
+.message-bubble ul + ol,
+.message-bubble ol + ul,
+.message-bubble p + .ai-heading,
+.message-bubble ul + .ai-heading,
+.message-bubble ol + .ai-heading,
+.message-bubble .ai-heading + p,
+.message-bubble .ai-heading + ul,
+.message-bubble .ai-heading + ol {
+  margin-top: 10px;
+}
+
+.message-bubble .ai-heading {
+  color: #3a1822;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.message-bubble code {
+  padding: 1px 5px;
+  color: #8f1637;
+  border: 1px solid rgba(234, 45, 87, 0.14);
+  border-radius: 5px;
+  background: rgba(255, 232, 238, 0.72);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.retry-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 7px 13px;
+  cursor: pointer;
+  color: #9e153b;
+  border: 1px solid rgba(234, 45, 87, 0.28);
+  border-radius: 999px;
+  background: #fff4f7;
+  font-size: 12px;
+  font-weight: 700;
+  transition: background 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
+}
+
+.retry-button:hover {
+  background: #ffe6ed;
+  border-color: rgba(234, 45, 87, 0.45);
+  transform: translateY(-1px);
+}
+
+.retry-button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.message-tool.is-copied {
+  color: #9d1438;
+  border-color: rgba(234, 45, 87, 0.28);
+  background: #fff1f5;
+}
+
+.answer-links a[data-map-trigger="true"] {
+  border-color: rgba(234, 45, 87, 0.24);
+  background: #fff7f9;
+}
+
+.scroll-bottom-button {
+  position: absolute;
+  left: 50%;
+  bottom: 132px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  transform: translateX(-50%);
+  cursor: pointer;
+  color: #8d1737;
+  border: 1px solid rgba(234, 45, 87, 0.24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(105, 22, 46, 0.14);
+  backdrop-filter: blur(10px);
+  font-size: 12px;
+  font-weight: 700;
+  transition: opacity 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+
+.scroll-bottom-button:hover {
+  background: #fff2f6;
+  transform: translate(-50%, -1px);
+}
+
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toast.is-visible.has-action {
+  pointer-events: auto;
+}
+
+.toast-action {
+  padding: 3px 10px;
+  cursor: pointer;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.toast-action:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.brand-panel .suggestion-card > i,
+.suggestion-card > i {
+  color: #9b5165;
+  opacity: 0.9;
+}
+
+.composer-meta {
+  color: #5b464d;
+}
+
+.composer-meta button {
+  color: #8c1e3e;
+  font-weight: 600;
+}
+
+.ai-note {
+  width: 100%;
+  gap: 3px 12px;
+  color: #634d54;
+}
+
+.ai-note span {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(234, 45, 87, 0.05);
+}
+
+.ai-note span + span::before {
+  content: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #c91840;
+  outline-offset: 2px;
+}
+
+.brand-panel button:focus-visible,
+.brand-panel a:focus-visible {
+  outline-color: #fff;
+}
+
+.chat-panel {
+  position: relative;
+}
+
+.answer-map-canvas[data-map-state="loading"]::after,
+.answer-map-caption span,
+.answer-map-caption small,
+.answer-map-card.is-unavailable::before,
+.map-disclaimer,
+.amap-result span,
+.amap-result small {
+  font-size: 12px;
+}
+
+.map-fallback {
+  min-height: 210px;
+}
+
+@media (max-width: 820px) {
+  .scroll-bottom-button {
+    bottom: 162px;
+  }
+
+  .conversation {
+    padding: 12px 15px 18px;
+  }
+
+  .message--welcome {
+    margin-bottom: 12px;
+  }
+
+  .message-bubble--welcome {
+    padding: 12px 14px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+
+  .welcome-question {
+    margin-bottom: 4px !important;
+    font-size: 18px;
+  }
+
+  .welcome-highlights {
+    gap: 5px 10px;
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .daily-prompts:not(.is-compact) {
+    margin: 8px 0 12px;
+    gap: 6px;
+  }
+
+  .daily-prompts:not(.is-compact) button {
+    min-height: 36px;
+    padding: 5px 11px;
+    font-size: 12px;
+  }
+
+  .suggestion-block {
+    margin: 10px 0 2px;
+  }
+
+  .suggestion-heading {
+    margin-bottom: 7px;
+  }
+
+  .suggestion-card {
+    min-height: 64px;
+    padding: 9px 10px;
+    gap: 8px;
+  }
+
+  .suggestion-card small {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .composer-wrap {
+    padding-top: 8px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .ai-note {
+    gap: 2px 10px;
+    margin-top: 5px;
+    line-height: 1.45;
+  }
+}
+
+@media (max-width: 390px) {
+  .conversation {
+    padding: 10px 12px 16px;
+  }
+
+  .suggestion-grid {
+    gap: 7px;
+  }
+
+  .suggestion-card {
+    min-height: 62px;
+    padding: 8px 9px;
   }
 }

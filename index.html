@@ -20,11 +20,11 @@
   <meta name="twitter:image" content="https://zhenghuaxian-yyds.github.io/prompt-distiller/og-image.png">
   <title>珠助 · 珠海科技学院问答助手</title>
   <link rel="canonical" href="https://zhenghuaxian-yyds.github.io/prompt-distiller/">
-  <link rel="manifest" href="./assistant.webmanifest?v=iteration18">
-  <link rel="icon" href="./favicon-32.png?v=iteration18" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=iteration18" sizes="180x180">
-  <link rel="stylesheet" href="./styles.css?v=amap2">
-  <link rel="stylesheet" href="./brand.css?v=amap2">
+  <link rel="manifest" href="./assistant.webmanifest?v=zhuzhu3">
+  <link rel="icon" href="./favicon-32.png?v=zhuzhu3" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=zhuzhu3" sizes="180x180">
+  <link rel="stylesheet" href="./styles.css?v=zhuzhu3">
+  <link rel="stylesheet" href="./brand.css?v=zhuzhu3">
 </head>
 <body>
   <div class="page-glow page-glow--one" aria-hidden="true"></div>
@@ -137,53 +137,6 @@
         </div>
       </header>
 
-      <div class="composer-wrap">
-        <form class="composer" id="chatForm">
-          <label class="sr-only" for="questionInput">输入你的问题</label>
-          <textarea
-            id="questionInput"
-            name="question"
-            rows="1"
-            maxlength="240"
-            placeholder="问珠科，或聊天气、日期"
-            autocomplete="off"
-            enterkeyhint="send"
-            aria-label="输入你的问题"
-            aria-describedby="inputHint inputCounter"
-          ></textarea>
-          <span class="input-counter" id="inputCounter" hidden></span>
-          <button
-            class="voice-button"
-            id="voiceButton"
-            type="button"
-            aria-label="语音输入"
-            title="语音转文字（完成后可修改）"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="8" y="3" width="8" height="12" rx="4"/>
-              <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>
-            </svg>
-            <span class="voice-pulse" aria-hidden="true"></span>
-          </button>
-          <button class="send-button" id="sendButton" type="submit" aria-label="发送问题" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 12h13M13 6l6 6-6 6"/>
-            </svg>
-          </button>
-        </form>
-        <div class="composer-meta" id="inputHint">
-          <span>Enter 发送 <i></i> 语音转文字后，确认再发送</span>
-          <button type="button" id="randomQuestionButton" title="随机填入一个推荐问题">随机推荐 <span aria-hidden="true">✦</span></button>
-        </div>
-        <p class="ai-note" id="dataFreshnessNote">
-          <span>概况 2026.12.17 复核</span>
-          <span>招生 2026 口径</span>
-          <span>2027 届核对当年通知</span>
-          <span>2421 亩待复核</span>
-          <span>非官方学习工具</span>
-        </p>
-      </div>
-
       <div class="chat-scroll" id="chatScroll">
         <div class="conversation" id="messages" role="log" aria-live="polite" aria-relevant="additions">
           <article class="message message--assistant message--welcome" data-welcome>
@@ -265,6 +218,57 @@
         </div>
       </div>
 
+      <button class="scroll-bottom-button" id="scrollBottomButton" type="button" hidden aria-label="回到底部最新回答">
+        <span aria-hidden="true">↓</span> 回到最新
+      </button>
+
+      <div class="composer-wrap">
+        <form class="composer" id="chatForm">
+          <label class="sr-only" for="questionInput">输入你的问题</label>
+          <textarea
+            id="questionInput"
+            name="question"
+            rows="1"
+            maxlength="240"
+            placeholder="问珠科，或聊天气、日期"
+            autocomplete="off"
+            enterkeyhint="send"
+            aria-label="输入你的问题"
+            aria-describedby="inputHint inputCounter"
+          ></textarea>
+          <span class="input-counter" id="inputCounter" hidden></span>
+          <button
+            class="voice-button"
+            id="voiceButton"
+            type="button"
+            aria-label="语音输入"
+            title="语音转文字（完成后可修改）"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="8" y="3" width="8" height="12" rx="4"/>
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>
+            </svg>
+            <span class="voice-pulse" aria-hidden="true"></span>
+          </button>
+          <button class="send-button" id="sendButton" type="submit" aria-label="发送问题" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h13M13 6l6 6-6 6"/>
+            </svg>
+          </button>
+        </form>
+        <div class="composer-meta" id="inputHint">
+          <span>Enter 发送 <i></i> Shift+Enter 换行</span>
+          <button type="button" id="randomQuestionButton" title="随机填入一个推荐问题">随机推荐 <span aria-hidden="true">✦</span></button>
+        </div>
+        <p class="ai-note" id="dataFreshnessNote">
+          <span>概况 2026.12.17 复核</span>
+          <span>招生 2026 口径</span>
+          <span>2027 届核对当年通知</span>
+          <span>2421 亩待复核</span>
+          <span>非官方学习工具</span>
+        </p>
+      </div>
+
     </section>
   </main>
 
@@ -283,7 +287,7 @@
     <div class="dialog-actions">
       <a href="https://www.zcst.edu.cn/" target="_blank" rel="noreferrer">学校官网 ↗</a>
       <a href="./sources.html" target="_blank" rel="noreferrer">资料与引用 ↗</a>
-      <a href="./CONTENT-AUDIT.md" target="_blank" rel="noreferrer">季度核查清单 ↗</a>
+      <a href="./sources.html#audit" target="_blank" rel="noreferrer">季度核查 ↗</a>
     </div>
   </dialog>
 
@@ -316,10 +320,13 @@
     <p class="map-disclaimer">地图与地点数据由高德地图提供，营业状态和位置请以高德地图实时信息为准。</p>
   </dialog>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button class="toast-action" id="toastAction" type="button" hidden>撤销</button>
+  </div>
 
-  <script src="./amap-config.js?v=amap2" defer></script>
-  <script src="./ai-config.js?v=scf2" defer></script>
-  <script src="./app.js?v=zhuzhu2" defer></script>
+  <script src="./amap-config.js?v=zhuzhu3" defer></script>
+  <script src="./ai-config.js?v=zhuzhu3" defer></script>
+  <script src="./app.js?v=zhuzhu3" defer></script>
 </body>
 </html>

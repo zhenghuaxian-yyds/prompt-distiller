@@ -3,6 +3,7 @@
 
   const messages = document.querySelector("#messages");
   const chatScroll = document.querySelector("#chatScroll");
+  const chatPanel = document.querySelector(".chat-panel");
   const form = document.querySelector("#chatForm");
   const input = document.querySelector("#questionInput");
   const inputCounter = document.querySelector("#inputCounter");
@@ -24,9 +25,15 @@
   const amapResults = document.querySelector("#amapResults");
   const randomQuestionButton = document.querySelector("#randomQuestionButton");
   const voiceButton = document.querySelector("#voiceButton");
+  const scrollBottomButton = document.querySelector("#scrollBottomButton");
   const assistantStatus = document.querySelector("#assistantStatus");
   const mobileAssistantStatus = document.querySelector("#mobileAssistantStatus");
   const toast = document.querySelector("#toast");
+  const toastText = document.querySelector("#toastText");
+  const toastAction = document.querySelector("#toastAction");
+  let toastActionHandler = null;
+  let undoSnapshot = null;
+  const copyResetTimers = new WeakMap();
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const HISTORY_STORAGE_KEYS = [
     "ji-xiaozhu-campus-assistant-v4",
@@ -59,7 +66,7 @@
   const MAX_LOCAL_REFERENCE_LENGTH = 700;
   const AI_RATE_LIMIT_MAX = 30;
   const AI_RATE_LIMIT_WINDOW = 60_000;
-  const AI_REQUEST_TIMEOUT = 8_000;
+  const AI_REQUEST_TIMEOUT = 15_000;
   const DEFAULT_SOURCE_POLICY = {
     officialHostSuffixes: [
       "zcst.edu.cn",
@@ -1731,7 +1738,7 @@
       `概况 ${formatDataDate(status.profileRevalidatedAt || "未记录")} 复核`,
       `招生 ${status.admissionsCycle || "当年"} 口径`,
       `${nextApplicantCycle} 届核对当年通知`,
-      areaReview ? "2421 亩待复核" : "",
+      areaReview ? `${meta.facts?.campusArea?.display || "2421"} 亩待复核` : "",
       "非官方学习工具"
     ].filter(Boolean);
 
@@ -2651,6 +2658,7 @@
       links,
       followups: options.followups || [],
       serviceNotice: options.serviceNotice || "",
+      retryable: Boolean(options.retryable),
       map: options.map || null
     };
   }
@@ -2705,37 +2713,121 @@
     );
   }
 
-  function getMathAnswer(question) {
-    const expression = String(question)
-      .replace(/[？?。]/g, "")
-      .replace(/请|帮我|计算|算一下|等于多少|等于几|结果/g, "")
+  function normalizeMathExpression(question) {
+    return String(question)
+      .replace(/[０-９]/g, (digit) => String.fromCharCode(digit.charCodeAt(0) - 0xfee0))
+      .replace(/[×xX＊✕✖]|乘以|乘/g, "*")
+      .replace(/[÷／]|除以/g, "/")
+      .replace(/[＋]|加上|加/g, "+")
+      .replace(/[－−—]|减去|减/g, "-")
+      .replace(/（/g, "(")
+      .replace(/）/g, ")")
+      .replace(/％/g, "%")
+      .replace(/．|。(?=\d)/g, ".")
+      .replace(/[？?。！!]/g, "")
+      .replace(/请问|请|帮我|计算一下|计算|算一下|算算|等于多少|等于几|等于|是多少|是几|结果|多少|[=＝]/g, "")
       .trim();
+  }
+
+  // Small recursive-descent evaluator: avoids Function()/eval while supporting + - * / % ^ and parentheses.
+  function evaluateMathExpression(expression) {
+    const tokens = expression.match(/\d+(?:\.\d+)?|\.\d+|[+\-*/%^()]/g) || [];
+    if (tokens.join("") !== expression.replace(/\s+/g, "")) return null;
+    let position = 0;
+    const peek = () => tokens[position];
+    const take = () => tokens[position++];
+
+    function parsePrimary() {
+      const token = take();
+      if (token === "(") {
+        const value = parseSum();
+        if (take() !== ")") throw new Error("UNBALANCED");
+        return value;
+      }
+      const value = Number(token);
+      if (token === undefined || !Number.isFinite(value)) throw new Error("NAN");
+      return value;
+    }
+    function parsePower() {
+      const base = parsePrimary();
+      if (peek() === "^") {
+        take();
+        return base ** parseUnary();
+      }
+      return base;
+    }
+    function parseUnary() {
+      if (peek() === "-") {
+        take();
+        return -parseUnary();
+      }
+      if (peek() === "+") {
+        take();
+        return parseUnary();
+      }
+      return parsePower();
+    }
+    function parseProduct() {
+      let value = parseUnary();
+      while (["*", "/", "%"].includes(peek())) {
+        const operator = take();
+        const right = parseUnary();
+        if (operator === "*") value *= right;
+        else if (operator === "/") value /= right;
+        else value %= right;
+      }
+      return value;
+    }
+    function parseSum() {
+      let value = parseProduct();
+      while (["+", "-"].includes(peek())) {
+        const operator = take();
+        const right = parseProduct();
+        value = operator === "+" ? value + right : value - right;
+      }
+      return value;
+    }
+
+    try {
+      const value = parseSum();
+      return position === tokens.length ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function getMathAnswer(question) {
+    const expression = normalizeMathExpression(question);
 
     if (
       !expression ||
       expression.length > 60 ||
-      !/[+\-*/%]/.test(expression) ||
-      !/^[\d\s.+\-*/()%]+$/.test(expression)
+      /^\d{4}-\d{1,2}-\d{1,2}$/.test(expression) ||
+      /^0\d{2,3}-\d{7,8}$/.test(expression) ||
+      /^\d{2,3}-\d{3,4}-\d{4}$/.test(expression) ||
+      !/\d[\s)]*[+\-*/%^][\s(]*[\d(.+-]/.test(expression) ||
+      !/^[\d\s.+\-*/()%^]+$/.test(expression)
     ) {
       return null;
     }
 
-    try {
-      const value = Function(`"use strict"; return (${expression});`)();
-      if (typeof value !== "number" || !Number.isFinite(value)) return null;
-      const formatted = Number.isInteger(value)
-        ? String(value)
-        : value.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
-      return answer(
-        "math",
-        "简单计算",
-        `<p><strong>${escapeHtml(expression)} = ${escapeHtml(formatted)}</strong></p><p>这是本地计算的简单四则运算结果。</p>`,
-        "珠助 · 本地计算",
-        { followups: ["现在几点？", "你能做什么？", "今天天气怎么样？"] }
-      );
-    } catch {
-      return null;
-    }
+    const value = evaluateMathExpression(expression);
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    const formatted = Number.isInteger(value)
+      ? String(value)
+      : value.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+    const displayExpression = expression
+      .replace(/\s+/g, "")
+      .replace(/\*/g, " × ")
+      .replace(/\//g, " ÷ ")
+      .replace(/(?<=[\d)])([+\-])/g, " $1 ");
+    return answer(
+      "math",
+      "简单计算",
+      `<p><strong>${escapeHtml(displayExpression)} = ${escapeHtml(formatted)}</strong></p><p>这是本地计算的四则运算结果，支持 × ÷ 括号和乘方（^）。</p>`,
+      "珠助 · 本地计算",
+      { followups: ["现在几点？", "你能做什么？", "今天天气怎么样？"] }
+    );
   }
 
   function getBasicAnswer(question, text) {
@@ -2868,7 +2960,7 @@
     lastWeatherCity = city;
     const [latitude, longitude] = CITY_COORDS[city];
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    const timeout = window.setTimeout(() => controller.abort(), 6500);
     const params = new URLSearchParams({
       latitude: String(latitude),
       longitude: String(longitude),
@@ -2951,7 +3043,8 @@
             ["中国天气网", "https://www.weather.com.cn/"],
             ["Open-Meteo", "https://open-meteo.com/"]
           ],
-          followups: ["现在几点？", "你能做什么？", "学校在哪里？"]
+          followups: ["现在几点？", "你能做什么？", "学校在哪里？"],
+          retryable: true
         }
       );
     } finally {
@@ -3077,12 +3170,72 @@
     return `<p class="answer-lead"><strong>${getLocalVoiceLead(source)}</strong></p>${cleaned}`;
   }
 
+  function renderInlineMarkdown(value) {
+    return linkifyTrustedText(value)
+      .replace(/\*\*([^*<>]+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/__([^_<>]+?)__/g, "<strong>$1</strong>")
+      .replace(/`([^`<>]+?)`/g, "<code>$1</code>");
+  }
+
+  // Lightweight, escape-first Markdown rendering for model answers (paragraphs, lists, headings, bold).
   function formatAIAnswer(value) {
-    return String(value || "").trim()
-      .split(/\n{2,}/)
-      .filter(Boolean)
-      .map((paragraph) => `<p>${linkifyTrustedText(paragraph)}</p>`)
-      .join("");
+    const lines = String(value || "").replace(/\r\n?/g, "\n").trim().split("\n");
+    const blocks = [];
+    let paragraph = [];
+    let list = null;
+
+    const flushParagraph = () => {
+      if (paragraph.length) {
+        blocks.push(`<p>${paragraph.map(renderInlineMarkdown).join("<br>")}</p>`);
+        paragraph = [];
+      }
+    };
+    const flushList = () => {
+      if (list) {
+        const items = list.items.map((item) => `<li>${renderInlineMarkdown(item)}</li>`).join("");
+        blocks.push(list.ordered
+          ? `<ol${list.start > 1 ? ` start="${list.start}"` : ""}>${items}</ol>`
+          : `<ul>${items}</ul>`);
+        list = null;
+      }
+    };
+
+    lines.forEach((rawLine) => {
+      const line = rawLine.trim();
+      if (!line || /^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) {
+        flushParagraph();
+        flushList();
+        return;
+      }
+      const heading = line.match(/^#{1,6}\s+(.+)$/);
+      if (heading) {
+        flushParagraph();
+        flushList();
+        blocks.push(`<p class="ai-heading"><strong>${renderInlineMarkdown(heading[1].replace(/\*\*/g, ""))}</strong></p>`);
+        return;
+      }
+      const ordered = line.match(/^(\d{1,2})[.、)）]\s*(.+)$/);
+      const unordered = line.match(/^[-*•·]\s+(.+)$/);
+      if (ordered || unordered) {
+        flushParagraph();
+        const isOrdered = Boolean(ordered);
+        if (!list || list.ordered !== isOrdered) {
+          flushList();
+          list = { ordered: isOrdered, start: isOrdered ? Number(ordered[1]) : 1, items: [] };
+        }
+        list.items.push(isOrdered ? ordered[2] : unordered[1]);
+        return;
+      }
+      if (list && /^\s{2,}/.test(rawLine) && list.items.length) {
+        list.items[list.items.length - 1] += ` ${line}`;
+        return;
+      }
+      flushList();
+      paragraph.push(line);
+    });
+    flushParagraph();
+    flushList();
+    return blocks.join("");
   }
 
   function getOfficialReferences(question) {
@@ -3220,11 +3373,13 @@
     const contextualQuestion = `${identityGuard}\n\n${buildContextualQuestion(question, context, localReference)}`;
     const controller = new AbortController();
     activeAiController = controller;
+    setTypingStatus("DeepSeek 正在补充回答");
     const timeout = window.setTimeout(() => controller.abort("timeout"), AI_REQUEST_TIMEOUT);
     try {
       const response = await fetch(aiProxyUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        // text/plain keeps this a CORS simple request, skipping the OPTIONS preflight round-trip.
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
         body: JSON.stringify({
           question: contextualQuestion,
           messages: [
@@ -3266,9 +3421,11 @@
       if (controller.signal.reason === "user-cancelled") {
         return null;
       }
-      aiFailureReason = error?.name === "AbortError"
+      aiFailureReason = error?.name === "AbortError" || controller.signal.reason === "timeout"
         ? "自由问答服务响应超时，已切换为本地资料。"
-        : "自由问答服务连接失败，已切换为本地资料。";
+        : navigator.onLine === false
+          ? "设备当前处于离线状态，已切换为本地资料；联网后可以再试一次。"
+          : "自由问答服务连接失败，已切换为本地资料。";
       setAssistantAiAvailability(false);
       return null;
     } finally {
@@ -3404,7 +3561,8 @@
     if (aiFailureReason) {
       return {
         ...localFallback,
-        serviceNotice: aiFailureReason
+        serviceNotice: aiFailureReason,
+        retryable: true
       };
     }
     return localFallback;
@@ -3449,6 +3607,7 @@
         : "";
     }
     updateSendButtonState();
+    positionScrollBottomButton();
   }
 
   function updateSendButtonState() {
@@ -3462,6 +3621,7 @@
   function setBusy(value) {
     busy = value;
     updateSendButtonState();
+    positionScrollBottomButton();
   }
 
   function cancelActiveRequest(announce = true) {
@@ -3471,7 +3631,9 @@
       activeAiController.abort("user-cancelled");
     }
     activeRequest = null;
-    messages.querySelector(".message.typing")?.remove();
+    const typing = messages.querySelector(".message.typing");
+    stopTypingStages(typing);
+    typing?.remove();
     setBusy(false);
     if (announce) showToast("已停止生成");
     return true;
@@ -3513,15 +3675,34 @@
       <div class="message-content">
         <div class="message-meta">
           <strong>珠助</strong>
-          <span>正在检索资料</span>
+          <span data-typing-status>正在检索资料</span>
         </div>
-        <div class="message-bubble" aria-label="正在检索资料">
+        <div class="message-bubble" role="status" aria-label="正在检索资料">
           <i class="typing-dot"></i><i class="typing-dot"></i><i class="typing-dot"></i>
         </div>
       </div>
     `;
     messages.appendChild(article);
+    messages.setAttribute("aria-busy", "true");
+    article.typingTimers = [
+      window.setTimeout(() => setTypingStatus("还在整理，马上就好", article), 6500),
+      window.setTimeout(() => setTypingStatus("回答有点长，再等我几秒", article), 11000)
+    ];
     return article;
+  }
+
+  function setTypingStatus(text, article = messages.querySelector(".message.typing")) {
+    if (!article?.isConnected) return;
+    const status = article.querySelector("[data-typing-status]");
+    const bubble = article.querySelector(".message-bubble");
+    if (status) status.textContent = text;
+    if (bubble) bubble.setAttribute("aria-label", text);
+  }
+
+  function stopTypingStages(article) {
+    (article?.typingTimers || []).forEach((timer) => window.clearTimeout(timer));
+    if (article) article.typingTimers = [];
+    messages.removeAttribute("aria-busy");
   }
 
   function formatSourceText(value) {
@@ -3545,7 +3726,14 @@
     article.className = "message message--assistant";
     article.dataset.intent = entry.id;
     const links = (Array.isArray(entry.links) ? entry.links : [])
-      .map(([label, url]) => `<a href="${escapeHtml(resolveKnowledgeTokens(url))}" target="_blank" rel="noreferrer">${escapeHtml(resolveKnowledgeTokens(label))}<span aria-hidden="true">↗</span></a>`)
+      .map(([label, url]) => {
+        const resolvedUrl = resolveKnowledgeTokens(url);
+        const resolvedLabel = resolveKnowledgeTokens(label);
+        const isInAppMap = /uri\.amap\.com/i.test(resolvedUrl);
+        return isInAppMap
+          ? `<a href="${escapeHtml(resolvedUrl)}" data-map-trigger="true" target="_blank" rel="noreferrer">${escapeHtml(resolvedLabel)}<span aria-hidden="true"> · 站内</span></a>`
+          : `<a href="${escapeHtml(resolvedUrl)}" target="_blank" rel="noreferrer">${escapeHtml(resolvedLabel)}<span aria-hidden="true">↗</span></a>`;
+      })
       .join("");
     const followups = (Array.isArray(entry.followups) ? entry.followups : [])
       .filter((label) => !askedQuestion || !isSimilarQuestion(label, askedQuestion))
@@ -3573,6 +3761,7 @@
           ${answerMap}
           ${links ? `<div class="answer-links">${links}</div>` : ""}
           ${entry.serviceNotice ? `<div class="service-notice" role="status">${escapeHtml(entry.serviceNotice)}</div>` : ""}
+          ${entry.retryable && askedQuestion ? `<button class="retry-button" type="button" data-question="${escapeHtml(askedQuestion)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.34-5.66M4 5v4h4"/></svg>再试一次</button>` : ""}
           <div class="answer-source answer-source--${escapeHtml(entry.sourceKind || "general")}" title="${escapeHtml(entry.sourceLabel || "一般资料")}">
             <span class="answer-source-text">${formatSourceText(entry.source)}</span>
           </div>
@@ -3590,7 +3779,11 @@
       </div>
     `;
     messages.appendChild(article);
-    if (entry.map) mountInlineAnswerMap(article, entry.map);
+    if (entry.map) {
+      article._mapData = entry.map;
+      mountInlineAnswerMap(article, entry.map);
+    }
+    updateScrollBottomButton();
     return article;
   }
 
@@ -3615,16 +3808,65 @@
   function positionToast() {
     const formRect = form.getBoundingClientRect();
     if (!formRect.width || !formRect.height) return;
+    const viewportBottom = window.visualViewport
+      ? window.innerHeight - (window.visualViewport.offsetTop + window.visualViewport.height)
+      : 0;
     toast.style.left = `${Math.round(formRect.left + formRect.width / 2)}px`;
-    toast.style.bottom = `${Math.max(24, Math.round(window.innerHeight - formRect.top + 12))}px`;
+    toast.style.bottom = `${Math.max(24, Math.round(Math.max(window.innerHeight - formRect.top, viewportBottom) + 12))}px`;
   }
 
-  function showToast(message) {
+  function hideToast() {
+    window.clearTimeout(toastTimer);
+    toast.classList.remove("is-visible");
+    toastActionHandler = null;
+    if (toastAction) toastAction.hidden = true;
+    undoSnapshot = null;
+  }
+
+  function showToast(message, options = {}) {
+    const { actionLabel = "", onAction = null, duration = 1800 } = options;
     positionToast();
-    toast.textContent = message;
+    if (toastText) {
+      toastText.textContent = message;
+    } else {
+      toast.textContent = message;
+    }
+    toastActionHandler = typeof onAction === "function" ? onAction : null;
+    if (toastAction) {
+      toastAction.hidden = !toastActionHandler;
+      if (toastActionHandler) toastAction.textContent = actionLabel || "撤销";
+    }
+    toast.classList.toggle("has-action", Boolean(toastActionHandler));
     toast.classList.add("is-visible");
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 1700);
+    toastTimer = window.setTimeout(hideToast, duration);
+  }
+
+  toastAction?.addEventListener("click", () => {
+    const handler = toastActionHandler;
+    hideToast();
+    handler?.();
+  });
+
+  function positionFloatingControls() {
+    positionToast();
+    positionScrollBottomButton();
+  }
+
+  function positionScrollBottomButton() {
+    if (!scrollBottomButton || !chatPanel || !form) return;
+    const panelRect = chatPanel.getBoundingClientRect();
+    const formRect = form.getBoundingClientRect();
+    if (!panelRect.height || !formRect.height) return;
+    scrollBottomButton.style.bottom = `${Math.max(120, Math.round(panelRect.bottom - formRect.top + 12))}px`;
+  }
+
+  function updateScrollBottomButton() {
+    if (!scrollBottomButton || !chatScroll) return;
+    const distance = chatScroll.scrollHeight - chatScroll.scrollTop - chatScroll.clientHeight;
+    const hasConversation = messages.dataset.hasConversation === "true";
+    scrollBottomButton.hidden = !hasConversation || distance < 160;
+    if (!scrollBottomButton.hidden) positionScrollBottomButton();
   }
 
   function loadAmapScript() {
@@ -3681,16 +3923,61 @@
     amapExternalLink.href = AMAP_MODES[mode]?.external || AMAP_MODES.campus.external;
   }
 
-  function showAmapFallback(title, text, mode = activeMapMode) {
+  function showAmapFallback(title, text, mode = activeMapMode, showLocalHighlights = false) {
     if (amapShell) amapShell.hidden = true;
-    if (amapResults) {
-      amapResults.hidden = true;
-      amapResults.innerHTML = "";
-    }
     if (amapFallback) amapFallback.hidden = false;
     if (amapFallbackTitle) amapFallbackTitle.textContent = title;
     if (amapFallbackText) amapFallbackText.textContent = text;
     setMapExternalLink(mode);
+    if (showLocalHighlights) {
+      renderLocalMapHighlights(mode);
+    } else if (amapResults) {
+      amapResults.hidden = true;
+      amapResults.innerHTML = "";
+    }
+  }
+
+  async function renderLocalMapHighlights(mode = activeMapMode) {
+    if (!amapResults) return;
+    const kb = loadedCampusKnowledge || await ensureCampusKnowledgeLoaded();
+    if (!kb || activeMapMode !== mode || (amapShell && !amapShell.hidden)) return;
+    if (mode === "food") {
+      const commercial = (kb.nearby || []).find((entry) => /安堂/.test(entry.name));
+      const shops = (commercial?.shops || []).filter((item) => item.c === "餐饮").slice(0, 12);
+      const items = shops.map((item) => ({
+        name: item.n,
+        detail: commercial?.location || "南门外安堂村商业街",
+        meta: item.t || "南门外餐饮 · 出发前核对营业状态"
+      }));
+      const circle = (kb.nearby || []).find((entry) => /生活圈/.test(entry.name));
+      if (circle?.features?.length) {
+        items.push({
+          name: circle.name,
+          detail: circle.features[0],
+          meta: "周边商圈"
+        });
+      }
+      renderAmapResults(items, "已整理点位 · 南门外餐饮与商圈（离线可用）");
+      return;
+    }
+    const items = [
+      ...(kb.gates || []).slice(0, 4).map((gate) => ({
+        name: gate.name,
+        detail: gate.location,
+        meta: `通往：${gate.leads}`
+      })),
+      ...(kb.canteens || []).map((canteen) => ({
+        name: canteen.name,
+        detail: canteen.location,
+        meta: (canteen.aliases || []).join(" / ") || "食堂"
+      })),
+      ...(kb.services || []).filter((item) => /快递|菜鸟|卫生/.test(item.name)).slice(0, 3).map((service) => ({
+        name: service.name,
+        detail: service.location,
+        meta: "校园服务"
+      }))
+    ];
+    renderAmapResults(items, "已整理点位 · 校门、食堂与常用服务（离线可用）");
   }
 
   function renderAmapResults(items, heading) {
@@ -4003,13 +4290,14 @@
     if (!amapEnabled) {
       showAmapFallback(
         "使用高德地图查看",
-        "站内嵌入地图尚未配置 Web 端 JS API Key。你仍可以直接打开高德地图查看校园位置或周边餐饮。",
-        nextMode
+        "当前未启用站内实时地图，可以先浏览下方整理点位，或直接打开高德地图。",
+        nextMode,
+        true
       );
       return;
     }
 
-    showAmapFallback("正在加载地图", "正在连接高德地图，请稍候…", nextMode);
+    showAmapFallback("正在加载地图", "正在连接高德地图，请稍候…", nextMode, false);
     try {
       const AMap = await ensureAmapLoaded();
       if (requestVersion !== mapRequestVersion || !mapDialog?.open) return;
@@ -4027,9 +4315,10 @@
     } catch {
       if (requestVersion !== mapRequestVersion) return;
       showAmapFallback(
-        "站内地图暂时不可用",
-        "高德地图没有成功加载。请检查地图 Key、安全密钥和域名白名单，或直接使用下方外部入口。",
-        nextMode
+        "实时地图暂未连上",
+        "当前网络或访问环境暂无法加载实时地图。可以先浏览下方已整理的校内与周边点位，或点击按钮在高德地图中打开。",
+        nextMode,
+        true
       );
     }
   }
@@ -4136,8 +4425,13 @@
   function initializeVoiceInput() {
     if (!voiceButton) return;
 
+    const handleUnsupported = () => {
+      showToast("当前浏览器没有语音识别接口，可改用 Edge、Safari、Chrome，或使用手机系统键盘听写");
+    };
+
     if (!SpeechRecognition) {
       voiceButton.classList.add("is-unsupported");
+      voiceButton.addEventListener("click", handleUnsupported);
       return;
     }
 
@@ -4145,6 +4439,7 @@
       recognition = new SpeechRecognition();
     } catch {
       voiceButton.classList.add("is-unsupported");
+      voiceButton.addEventListener("click", handleUnsupported);
       return;
     }
     recognition.lang = "zh-CN";
@@ -4257,6 +4552,7 @@
   async function ask(question) {
     const trimmed = question.trim();
     if (!trimmed || busy) return;
+    if (undoSnapshot) hideToast();
 
     const request = { id: ++requestSequence, cancelled: false };
     activeRequest = request;
@@ -4271,7 +4567,15 @@
     const typing = createTypingMessage();
     scrollToLatest("auto", userMessage);
     const answerStartedAt = performance.now();
-    const answer = await findAnswer(trimmed, context);
+    let answer;
+    try {
+      answer = await findAnswer(trimmed, context);
+    } catch (error) {
+      console.error("Answer pipeline failed", error);
+      answer = getUnexpectedErrorAnswer();
+    } finally {
+      stopTypingStages(typing);
+    }
     if (request.cancelled) return;
     const minimumVisibleTime = reduceMotion ? 60 : 420;
     const elapsed = performance.now() - answerStartedAt;
@@ -4281,24 +4585,103 @@
     if (request.cancelled) return;
     typing.remove();
     const answeredAt = Date.now();
-    createAssistantMessage(answer, answeredAt, trimmed);
+    try {
+      createAssistantMessage(answer || getUnexpectedErrorAnswer(), answeredAt, trimmed);
+    } catch (error) {
+      console.error("Answer render failed", error);
+      createAssistantMessage(getUnexpectedErrorAnswer(), answeredAt, trimmed);
+    }
     if (activeRequest === request) activeRequest = null;
     setBusy(false);
     scrollToLatest("smooth", userMessage);
+    updateScrollBottomButton();
+  }
+
+  function getUnexpectedErrorAnswer() {
+    return answer(
+      "unexpected-error",
+      "刚才出了点小状况",
+      "<p>这次回答在处理时出了点小问题，不是你的问题。</p><p>可以点下方“再试一次”，或换个说法重新提问。</p>",
+      "珠助 · 运行提示",
+      {
+        sourceKind: "assistant",
+        followups: ["你能做什么？", "珠海科技学院在哪？"],
+        retryable: true
+      }
+    );
   }
 
   function clearConversation() {
     cancelActiveRequest(false);
     cancelVoiceInput();
-    destroyInlineAnswerMaps();
-    messages.querySelectorAll(".message:not([data-welcome]), .fallback-note").forEach((element) => element.remove());
+    const removable = [...messages.querySelectorAll(".message:not([data-welcome]), .fallback-note")];
+    const hasConversation = removable.length > 0;
+    const savedScrollTop = chatScroll.scrollTop;
+    const savedInput = input.value;
+    if (hasConversation) {
+      destroyInlineAnswerMaps();
+      removable.forEach((element) => element.remove());
+      undoSnapshot = {
+        nodes: removable,
+        scrollTop: savedScrollTop,
+        inputValue: savedInput
+      };
+    } else {
+      undoSnapshot = null;
+    }
     setIntroVisible(true);
     input.value = "";
     adjustTextarea();
     clearStoredHistory();
-    showToast("已经开启新的对话");
-    chatScroll.scrollTo({ top: 0, behavior: "auto" });
-    window.setTimeout(() => input.focus({ preventScroll: true }), 50);
+    updateScrollBottomButton();
+    if (hasConversation) {
+      const snapshot = undoSnapshot;
+      showToast("已开启新对话", {
+        actionLabel: "撤销",
+        duration: 5500,
+        onAction: () => {
+          if (!snapshot?.nodes?.length) return;
+          setIntroVisible(false);
+          snapshot.nodes.forEach((node) => {
+            messages.appendChild(node);
+            if (node._mapData) mountInlineAnswerMap(node, node._mapData);
+          });
+          input.value = snapshot.inputValue || "";
+          adjustTextarea();
+          chatScroll.scrollTop = snapshot.scrollTop || 0;
+          updateScrollBottomButton();
+          showToast("已恢复刚才的对话");
+        }
+      });
+    } else {
+      showToast("当前已经是空白对话");
+    }
+    if (!hasConversation) {
+      chatScroll.scrollTo({ top: 0, behavior: "auto" });
+      window.setTimeout(() => input.focus({ preventScroll: true }), 50);
+    } else {
+      chatScroll.scrollTo({ top: 0, behavior: "auto" });
+    }
+  }
+
+  function legacyCopyText(text) {
+    const helper = document.createElement("textarea");
+    helper.value = text;
+    helper.setAttribute("readonly", "");
+    helper.style.position = "fixed";
+    helper.style.opacity = "0";
+    helper.style.pointerEvents = "none";
+    document.body.appendChild(helper);
+    helper.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    } finally {
+      helper.remove();
+    }
+    return ok;
   }
 
   async function copyMessage(button) {
@@ -4311,16 +4694,35 @@
     const sourceLabel = bubble.querySelector(".answer-source")?.title || "";
     const sourceLevel = sourceLabel ? `\n\n来源等级：${sourceLabel}` : "";
     const text = `${bubble.innerText.trim()}${sourceLevel}${links ? `\n\n${links}` : ""}`;
-    try {
-      await navigator.clipboard.writeText(text);
-      const oldText = button.innerHTML;
-      button.textContent = "已复制";
-      window.setTimeout(() => {
-        button.innerHTML = oldText;
-      }, 1400);
-    } catch {
-      showToast("当前浏览器未允许复制");
+    let copied = false;
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        copied = legacyCopyText(text);
+      }
+    } else {
+      copied = legacyCopyText(text);
     }
+    if (!copied) {
+      showToast("当前浏览器未允许复制");
+      return;
+    }
+    if (!button.dataset.originalHtml) {
+      button.dataset.originalHtml = button.innerHTML;
+    }
+    button.textContent = "已复制";
+    button.classList.add("is-copied");
+    window.clearTimeout(copyResetTimers.get(button));
+    const timer = window.setTimeout(() => {
+      if (button.dataset.originalHtml) {
+        button.innerHTML = button.dataset.originalHtml;
+      }
+      button.classList.remove("is-copied");
+      copyResetTimers.delete(button);
+    }, 1400);
+    copyResetTimers.set(button, timer);
   }
 
   function handleQuestionButton(button) {
@@ -4418,7 +4820,11 @@
       window.location.reload();
     }
   });
-  window.addEventListener("resize", positionToast, { passive: true });
+  window.addEventListener("resize", positionFloatingControls, { passive: true });
+  window.visualViewport?.addEventListener("resize", positionFloatingControls, { passive: true });
+  window.visualViewport?.addEventListener("scroll", positionFloatingControls, { passive: true });
+  chatScroll?.addEventListener("scroll", updateScrollBottomButton, { passive: true });
+  scrollBottomButton?.addEventListener("click", () => scrollToLatest("smooth"));
 
   randomQuestionButton.addEventListener("click", () => {
     const available = randomQuestions.filter((question) => question !== input.value.trim());
@@ -4428,11 +4834,17 @@
     input.focus();
   });
 
+  function closeDialogOnBackdrop(dialog, event) {
+    if (!dialog || event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    const inside = event.clientX >= rect.left && event.clientX <= rect.right
+      && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    if (!inside) dialog.close();
+  }
+
   mapButton?.addEventListener("click", () => openMapDialog(activeMapMode));
   closeMapButton?.addEventListener("click", () => mapDialog?.close());
-  mapDialog?.addEventListener("click", (event) => {
-    if (event.target === mapDialog) mapDialog.close();
-  });
+  mapDialog?.addEventListener("click", (event) => closeDialogOnBackdrop(mapDialog, event));
   mapModeButtons.forEach((button) => {
     button.addEventListener("click", () => applyMapMode(button.dataset.mapMode));
   });
@@ -4446,9 +4858,7 @@
   });
 
   closeAboutButton.addEventListener("click", () => aboutDialog.close());
-  aboutDialog.addEventListener("click", (event) => {
-    if (event.target === aboutDialog) aboutDialog.close();
-  });
+  aboutDialog.addEventListener("click", (event) => closeDialogOnBackdrop(aboutDialog, event));
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     const hadServiceWorker = Boolean(navigator.serviceWorker.controller);
@@ -4459,7 +4869,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=zhuzhu2", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=zhuzhu3", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.
@@ -4468,16 +4878,8 @@
   }
 
   clearStoredHistory();
-  voiceButton?.addEventListener("click", () => {
-    if (!recognition) {
-      showToast("当前浏览器没有语音识别接口，可改用 Edge、Safari、Chrome，或使用手机系统键盘听写");
-    }
-  });
   initializeVoiceInput();
   adjustTextarea();
   ensureCampusKnowledgeLoaded();
   Promise.all([loadKnowledgeMeta(), ensureProgramKnowledgeLoaded()]).catch(() => {});
-  if (window.matchMedia("(min-width: 821px)").matches) {
-    window.setTimeout(() => input.focus({ preventScroll: true }), 700);
-  }
 })();
