@@ -98,6 +98,8 @@
   let amapCampusCenter = null;
   let amapCampusMarker = null;
   let amapInfoWindow = null;
+  const inlineAnswerMaps = new Map();
+  const mapPlaceCache = new Map();
   let activeMapMode = "campus";
   let mapRequestVersion = 0;
   let loadedProgramKnowledge = null;
@@ -2583,6 +2585,7 @@
     if (explicitKind) {
       const explicitLabels = {
         ai: "AI 整理 · 需核对",
+        map: "高德地图 · 地点检索",
         realtime: "实时数据",
         assistant: "助手回应",
         compiled: "校方公开资料整理",
@@ -2647,7 +2650,8 @@
       sourceLabel: sourceMeta.label,
       links,
       followups: options.followups || [],
-      serviceNotice: options.serviceNotice || ""
+      serviceNotice: options.serviceNotice || "",
+      map: options.map || null
     };
   }
 
@@ -3309,6 +3313,8 @@
       await ensureCampusKnowledgeLoaded();
       const campusSpaceAnswer = getCampusSpaceAnswer(text);
       if (campusSpaceAnswer) return campusSpaceAnswer;
+      const mapPlaceAnswer = await getMapPlaceAnswer(text);
+      if (mapPlaceAnswer) return mapPlaceAnswer;
     }
     if (!isCorrection && !isComposite) {
       const quickFact = getQuickFactAnswer(text);
@@ -3544,6 +3550,15 @@
       .filter((label) => !askedQuestion || !isSimilarQuestion(label, askedQuestion))
       .map((label) => `<button class="followup-button" type="button" data-question="${escapeHtml(label)}">${escapeHtml(label)}</button>`)
       .join("");
+    const answerMap = entry.map
+      ? `<div class="answer-map-card">
+          <div class="answer-map-canvas" data-answer-map-canvas role="img" aria-label="${escapeHtml(entry.map.name || "高德地图")}位置地图"></div>
+          <div class="answer-map-caption">
+            <span>${escapeHtml(entry.map.name || "地点位置")}</span>
+            <small>${escapeHtml(entry.map.caption || "高德地图")}</small>
+          </div>
+        </div>`
+      : "";
 
     article.innerHTML = `
       <div class="avatar" aria-hidden="true">珠</div>
@@ -3554,6 +3569,7 @@
         </div>
         <div class="message-bubble">
           ${entry.body}
+          ${answerMap}
           ${links ? `<div class="answer-links">${links}</div>` : ""}
           ${entry.serviceNotice ? `<div class="service-notice" role="status">${escapeHtml(entry.serviceNotice)}</div>` : ""}
           <div class="answer-source answer-source--${escapeHtml(entry.sourceKind || "general")}" title="${escapeHtml(entry.sourceLabel || "一般资料")}">
@@ -3573,6 +3589,7 @@
       </div>
     `;
     messages.appendChild(article);
+    if (entry.map) mountInlineAnswerMap(article, entry.map);
     return article;
   }
 
@@ -3712,6 +3729,9 @@
   function resolveCampusCenter(AMap) {
     if (amapCampusCenter) return Promise.resolve(amapCampusCenter);
     return new Promise((resolve, reject) => {
+      if (!amapGeocoder && AMap?.Geocoder) {
+        amapGeocoder = new AMap.Geocoder({ city: "珠海" });
+      }
       if (!amapGeocoder) {
         reject(new Error("AMAP_GEOCODER_UNAVAILABLE"));
         return;
@@ -3729,6 +3749,180 @@
         }
       );
     });
+  }
+
+  function extractMapPlaceQuery(value) {
+    const text = normalize(value);
+    const patterns = [
+      /^(?:请问|想问一下|想知道|帮我查一下|帮我看看)?(.+?)(?:在哪个门|在什么位置|在哪里|在哪儿|在哪边|在哪|怎么走|怎么去)(?:呀|啊|呢|吗)?$/,
+      /^(?:请问|想问一下|想知道|帮我查一下|帮我看看)?(.+?)的位置(?:在哪|在哪里|是哪里)?(?:呀|啊|呢|吗)?$/
+    ];
+    for (const pattern of patterns) {
+      const match = text.match(pattern);
+      if (!match) continue;
+      let term = match[1]
+        .replace(/^(?:珠海科技学院|珠科|学校|校园)(?:里面|里|内|的)?/, "")
+        .replace(/(?:那家店|这家店|这个地方|那个地方)$/, "")
+        .trim();
+      if (term.length < 2 || term.length > 20) continue;
+      if (/^(?:你|我|他|她|它|这里|那里|这儿|那儿|这|那|什么|哪里|哪儿|地方)$/.test(term)) continue;
+      return term;
+    }
+    return null;
+  }
+
+  function formatMapDistance(distance) {
+    const value = Number(distance);
+    if (!Number.isFinite(value)) return "";
+    return value < 1000 ? `${Math.round(value)} 米` : `${(value / 1000).toFixed(1)} 公里`;
+  }
+
+  function rankAmapPois(pois, query) {
+    const target = normalize(query);
+    if (!target) return [];
+    return pois
+      .map((poi) => {
+        const name = normalize(poi.name);
+        let score = 0;
+        if (name === target) score += 1000;
+        else if (name.includes(target)) score += 700;
+        else if (name && target.includes(name)) score += 550;
+        else {
+          const matchedChars = [...new Set(target)].filter((char) => name.includes(char)).length;
+          score += Math.round((matchedChars / Math.max(1, [...new Set(target)].length)) * 300);
+        }
+        const distance = Number(poi.distance);
+        if (Number.isFinite(distance)) score += Math.max(0, 120 - distance / 30);
+        return { poi, score };
+      })
+      .filter((item) => item.score >= 250)
+      .sort((first, second) => second.score - first.score);
+  }
+
+  async function searchAmapNearCampus(placeQuery) {
+    if (mapPlaceCache.has(placeQuery)) return mapPlaceCache.get(placeQuery);
+    const AMap = await ensureAmapLoaded();
+    const center = await resolveCampusCenter(AMap);
+    const pois = await new Promise((resolve, reject) => {
+      const placeSearch = new AMap.PlaceSearch({
+        city: "珠海",
+        pageSize: 10,
+        pageIndex: 1,
+        extensions: "base"
+      });
+      placeSearch.searchNearBy(placeQuery, center, 3000, (status, result) => {
+        if (status === "complete") {
+          resolve(result?.poiList?.pois || []);
+          return;
+        }
+        if (status === "no_data") {
+          resolve([]);
+          return;
+        }
+        reject(new Error(`AMAP_PLACE_SEARCH_${status || "FAILED"}`));
+      });
+    });
+    const ranked = rankAmapPois(pois, placeQuery);
+    const found = ranked.length ? ranked[0].poi : null;
+    mapPlaceCache.set(placeQuery, found);
+    return found;
+  }
+
+  async function getMapPlaceAnswer(text) {
+    if (!amapEnabled) return null;
+    const placeQuery = extractMapPlaceQuery(text);
+    if (!placeQuery) return null;
+
+    const externalUrl = `https://uri.amap.com/search?keyword=${encodeURIComponent(`${placeQuery} 珠海科技学院`)}`;
+    try {
+      const poi = await searchAmapNearCampus(placeQuery);
+      if (!poi) {
+        return answer(
+          "amap-place-not-found",
+          `没有在地图周边找到“${placeQuery}”`,
+          `<p>我查了高德地图里珠海科技学院周边 3 公里的地点，暂时没有找到与“${escapeHtml(placeQuery)}”足够匹配的校内或周边地点。</p><p>它可能不是高德收录的名称。可以换用全称、简称或补充所在学院/附近建筑后再试。</p>`,
+          "高德地图周边地点检索 · 非校方资料",
+          {
+            sourceKind: "map",
+            links: [["在高德地图中继续搜索", externalUrl]],
+            followups: ["图书馆怎么走？", "学校有几个食堂？", "附近有什么好吃的？"]
+          }
+        );
+      }
+
+      const location = poi.location;
+      const coordinates = location ? [location.lng, location.lat] : null;
+      const distanceText = formatMapDistance(poi.distance);
+      const detailParts = [
+        poi.type ? String(poi.type).replace(/;/g, " / ") : "",
+        poi.address || "",
+        poi.tel ? `电话 ${poi.tel}` : ""
+      ].filter(Boolean);
+      const name = poi.name || placeQuery;
+      const caption = distanceText ? `距学校约 ${distanceText} · 高德地图` : "高德地图地点检索";
+      return answer(
+        `amap-place-${normalize(name)}`,
+        name,
+        `<p><strong>${escapeHtml(name)}</strong>${distanceText ? `距学校约 <mark>${escapeHtml(distanceText)}</mark>` : "位于学校周边"}${poi.address ? `，地址是${escapeHtml(poi.address)}` : ""}。</p>${detailParts.length ? `<p><strong>地点信息：</strong>${escapeHtml(detailParts.join("；"))}。</p>` : ""}<p>这是高德地图中的地点记录；营业状态、入口位置和临时调整请以地图实时信息为准。</p>`,
+        "高德地图周边地点检索 · 非校方资料",
+        {
+          sourceKind: "map",
+          links: [["在高德地图中查看", externalUrl]],
+          followups: ["附近有什么好吃的？", "图书馆怎么走？", "学校有几个食堂？"],
+          map: {
+            name,
+            address: poi.address || "",
+            caption,
+            location: coordinates
+          }
+        }
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  function destroyInlineAnswerMaps() {
+    inlineAnswerMaps.forEach((map) => {
+      try {
+        map.destroy();
+      } catch {
+        // The map may already have been destroyed by the browser.
+      }
+    });
+    inlineAnswerMaps.clear();
+  }
+
+  function mountInlineAnswerMap(article, mapData) {
+    const container = article.querySelector("[data-answer-map-canvas]");
+    if (!container || !Array.isArray(mapData?.location) || mapData.location.some((value) => !Number.isFinite(Number(value)))) {
+      article.querySelector(".answer-map-card")?.classList.add("is-unavailable");
+      return;
+    }
+    container.dataset.mapState = "loading";
+    ensureAmapLoaded()
+      .then((AMap) => {
+        if (!container.isConnected) return;
+        const coordinates = mapData.location.map(Number);
+        const map = new AMap.Map(container, {
+          center: coordinates,
+          zoom: 17,
+          viewMode: "2D",
+          resizeEnable: true
+        });
+        const marker = new AMap.Marker({
+          position: coordinates,
+          title: mapData.name || ""
+        });
+        map.add(marker);
+        inlineAnswerMaps.set(container, map);
+        container.dataset.mapState = "ready";
+        window.setTimeout(() => map.resize(), 120);
+      })
+      .catch(() => {
+        container.dataset.mapState = "failed";
+        article.querySelector(".answer-map-card")?.classList.add("is-unavailable");
+      });
   }
 
   function showCampusOnMap(AMap, center) {
@@ -4075,6 +4269,7 @@
   function clearConversation() {
     cancelActiveRequest(false);
     cancelVoiceInput();
+    destroyInlineAnswerMaps();
     messages.querySelectorAll(".message:not([data-welcome]), .fallback-note").forEach((element) => element.remove());
     setIntroVisible(true);
     input.value = "";
@@ -4243,7 +4438,7 @@
       window.location.reload();
     });
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js?v=map3", { updateViaCache: "none" })
+      navigator.serviceWorker.register("./sw.js?v=map4", { updateViaCache: "none" })
         .then((registration) => registration.update())
         .catch(() => {
           // Offline support is an enhancement; the assistant works without it.

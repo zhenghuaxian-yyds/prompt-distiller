@@ -1232,6 +1232,13 @@ body {
   background: rgba(218, 243, 249, 0.9);
 }
 
+.answer-source--map::before {
+  content: "高德地图 · 地点检索";
+  color: #176075;
+  border-color: rgba(23, 96, 117, 0.2);
+  background: rgba(218, 243, 249, 0.9);
+}
+
 .answer-source--compiled::before {
   content: "校方公开资料整理";
   color: #315c65;
@@ -1656,5 +1663,82 @@ body {
   .brand-footer {
     gap: 4px 12px;
     padding-top: 10px;
+  }
+}
+
+.answer-map-card {
+  position: relative;
+  margin: 12px 0 4px;
+  overflow: hidden;
+  border: 1px solid rgba(112, 35, 56, 0.12);
+  border-radius: 14px;
+  background: #f6f1ee;
+  box-shadow: 0 10px 25px rgba(93, 28, 47, 0.09);
+}
+
+.answer-map-canvas {
+  width: 100%;
+  height: 190px;
+  background:
+    linear-gradient(135deg, rgba(234, 45, 87, 0.07), rgba(255, 255, 255, 0.4)),
+    #f3ece9;
+}
+
+.answer-map-canvas[data-map-state="loading"]::after {
+  content: "正在加载位置地图…";
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: #8c6670;
+  font-size: 11px;
+}
+
+.answer-map-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  background: rgba(255, 255, 255, 0.88);
+}
+
+.answer-map-caption span {
+  overflow: hidden;
+  color: #3c1c25;
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answer-map-caption small {
+  flex: 0 0 auto;
+  color: #8b6570;
+  font-size: 10px;
+}
+
+.answer-map-card.is-unavailable .answer-map-canvas {
+  display: none;
+}
+
+.answer-map-card.is-unavailable::before {
+  content: "位置地图暂时无法显示，请使用下方高德地图链接查看。";
+  display: block;
+  padding: 16px 13px;
+  color: #79515c;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .answer-map-canvas {
+    height: 165px;
+  }
+
+  .answer-map-caption {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
   }
 }
