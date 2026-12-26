@@ -461,7 +461,7 @@
       id: "major-count",
       test: /本科专业.*(多少|几个|数量)|(多少|几个).*本科专业|专业数|开设多少.*专业/,
       title: "本科专业数量",
-      body: `<p>学校目前开设 <mark>{{fact:majorCount}} 个本科专业</mark>，覆盖经济学、法学、文学、理学、工学、医学、管理学、艺术学、教育学 {{fact:disciplineCount}} 大学科门类。</p>`,
+      body: `<p>学校目前开设 <mark>{{fact:majorCount}} 个本科专业</mark>，覆盖经济学、法学、文学、理学、工学、医学、管理学、艺术学、教育学 {{fact:disciplineCount}} 大学科门类。</p><p><strong>数据口径：</strong>这是学校官网《学校简介》的当前概况口径，最近复核日期为 {{profileVerified}}，不是某一年的招生专业目录。招生资料目前采用 {{admissionsCycle}} 年口径；2027 届考生仍需核对当年专业目录、选科要求和招生计划。</p>`,
       source: "珠海科技学院官网《学校简介》，{{profileVerified}} 复核",
       links: [["全部专业", official.majors], ["学校简介", official.intro]],
       followups: ["学校有几个二级学院？", "有哪些国家级一流专业？", "可以按兴趣推荐专业吗？"]
@@ -2718,6 +2718,31 @@
     return "天气偏冷，注意保暖，外套和长裤更稳妥。";
   }
 
+  function getCampusVisitAdvice({ temperature, feelsLike, high, low, rainChance, windSpeed }) {
+    const rain = Number(rainChance);
+    const wind = Number(windSpeed);
+    if (Number.isFinite(rain) && rain >= 60) {
+      return `不太建议长时间逛校园，降雨概率有 ${Math.round(rain)}%。如果只是短时间出门，记得带伞，优先选室内或连廊多的路线。`;
+    }
+    if (Number.isFinite(feelsLike) && feelsLike <= 5 || Number.isFinite(wind) && wind >= 30) {
+      const reasons = [
+        Number.isFinite(feelsLike) ? `体感约 ${Math.round(feelsLike)}°C` : "",
+        Number.isFinite(wind) ? `风速约 ${Math.round(wind)} km/h` : ""
+      ].filter(Boolean).join("、");
+      return `可以去，但更适合午后短时逛校园：当前${reasons}，外套和长裤更稳妥，尽量避开空旷风口，天色晚一点就别久待。`;
+    }
+    if (Number.isFinite(high) && high >= 32) {
+      return "校园可以逛，但建议避开午后高温，优先选早上或傍晚，带水并注意防晒。";
+    }
+    if (Number.isFinite(temperature) && temperature <= 10 || Number.isFinite(low) && low <= 8) {
+      return "适合挑午后阳光较暖的时候短时逛校园，早晚温差偏大，外套别少带。";
+    }
+    if (Number.isFinite(rain) && rain <= 30 && Number.isFinite(wind) && wind < 25) {
+      return "挺适合逛校园。降雨概率不高，风也不算大；走到湖边或操场时仍建议留意体感变化。";
+    }
+    return "可以逛，但出发前再看一眼临近时段的降雨和风力变化，带一件薄外套更稳妥。";
+  }
+
   function getDateTimeAnswer(text) {
     const now = new Date();
     const asksTime = /(现在|当前).*几点|现在时间|当前时间|几点钟|什么时候了|^几点$/.test(text);
@@ -3076,6 +3101,7 @@
     const text = normalize(question);
     const city = detectCity(text) || lastWeatherCity || "珠海";
     const offset = getForecastOffset(text);
+    const asksCampusVisit = /(?:适合|能不能|可以|要不要).*(?:逛|去|走|校园|散步)|(?:校园|学校).*(?:适合|逛|散步)/.test(text);
     const cacheKey = `${city}-${offset}`;
     const cached = WEATHER_CACHE.get(cacheKey);
 
@@ -3122,24 +3148,34 @@
       if (offset === 0 && current) {
         const temperature = Math.round(current.temperature_2m);
         const feelsLike = Math.round(current.apparent_temperature);
+        const windSpeed = Math.round(current.wind_speed_10m);
+        const visitAdvice = asksCampusVisit
+          ? `<p><strong>适不适合逛校园：</strong>${getCampusVisitAdvice({ temperature, feelsLike, high, low, rainChance, windSpeed })}</p>`
+          : "";
         details = `
           <p><strong>${city} · ${dayName}</strong> ${condition}，当前 <mark>${temperature}°C</mark>，体感 ${feelsLike}°C。</p>
           <ul>
             <li>今日温度：${low}°C ～ ${high}°C</li>
             <li>降雨概率：${rainText}</li>
             <li>相对湿度：${Math.round(current.relative_humidity_2m)}%</li>
-            <li>风速：${Math.round(current.wind_speed_10m)} km/h</li>
+            <li>风速：${windSpeed} km/h</li>
           </ul>
           <p>${getDressingAdvice(temperature)}</p>
+          ${visitAdvice}
         `;
       } else {
+        const averageTemperature = Math.round((high + low) / 2);
+        const visitAdvice = asksCampusVisit
+          ? `<p><strong>适不适合逛校园：</strong>${getCampusVisitAdvice({ temperature: averageTemperature, high, low, rainChance })}</p>`
+          : "";
         details = `
           <p><strong>${city} · ${dayName}</strong>预计${condition}。</p>
           <ul>
             <li>温度：${low}°C ～ ${high}°C</li>
             <li>降雨概率：${rainText}</li>
           </ul>
-          <p>${getDressingAdvice(Math.round((high + low) / 2))}</p>
+          <p>${getDressingAdvice(averageTemperature)}</p>
+          ${visitAdvice}
         `;
       }
 
@@ -3153,7 +3189,7 @@
             ["Open-Meteo", "https://open-meteo.com/"],
             ["中国天气网", "https://www.weather.com.cn/"]
           ],
-          followups: ["明天会下雨吗？", "适合穿什么？", "后天天气怎么样？"]
+          followups: asksCampusVisit ? ["校园哪里适合散步？", "明天会下雨吗？", "适合穿什么？"] : ["明天会下雨吗？", "适合穿什么？", "后天天气怎么样？"]
         }
       );
       WEATHER_CACHE.set(cacheKey, { value, fetchedAt: Date.now() });
@@ -3186,6 +3222,53 @@
       followups: rule.followups,
       sourceKind: rule.sourceKind
     });
+  }
+
+  function getAdmissionComparisonAnswer(text) {
+    const asksAdmissionComparison = /(?:招生|招生计划|专业组|选科|录取).*(?:变化|区别|不同|对比|增减|增加了|减少了)|(?:变化|区别|不同|对比).*(?:招生|招生计划|专业组|选科|录取)/.test(text);
+    if (!asksAdmissionComparison) return null;
+    const asks2025 = /2025|25年|去年/.test(text);
+    const asks2027 = /2027|27年|明年/.test(text);
+    if (!asks2025 && !asks2027) return null;
+
+    const facts = loadedKnowledgeMeta?.facts || {};
+    const status = loadedKnowledgeMeta?.pageStatus || {};
+    const cycle = status.admissionsCycle || 2026;
+    const nextCycle = status.nextAdmissionsCycle || cycle + 1;
+    const value = (key, fallback) => facts[key]?.display || String(fallback);
+    const confirmed = `<p><strong>目前能确认的 ${cycle} 年口径：</strong>面向 ${value("admissionProvinces", 31)} 个省（自治区、直辖市）安排本科招生计划 <mark>${value("admissionTotal", 7300)} 人</mark>，其中广东 ${value("admissionGuangdong", 5208)} 人、省外 ${value("admissionOutProvince", 2019)} 人。</p>`;
+
+    if (asks2025) {
+      return answer(
+        "admission-2026-vs-2025",
+        `${cycle} 与 2025 招生口径`,
+        `${confirmed}<p><strong>2025 年对比：</strong>当前知识库还没有同口径的 2025 完整招生计划、专业组和选科要求对照，所以不能可靠列出“增加了什么、减少了什么”，也不会凭零散印象补答案。</p><p>要判断变化，建议按下方 2026 招生计划、招生常见问答和往年信息，逐项核对专业组、选科、计划数与新增专业。</p>`,
+        `珠海科技学院招生网《常见问答》，${cycle} 年招生信息；2025 同口径完整对照尚未收录`,
+        {
+          links: [
+            [`${cycle} 招生计划`, official.plan],
+            ["招生常见问答", official.faq],
+            ["往年分数与招生信息", official.scores]
+          ],
+          followups: ["2026 年招多少人？", "2027 年招生计划发布了吗？", "招生办电话是多少？"]
+        }
+      );
+    }
+
+    return answer(
+      `admission-${cycle}-vs-${nextCycle}`,
+      `${cycle} 与 ${nextCycle} 招生口径`,
+      `${confirmed}<p><strong>${nextCycle} 年对比：</strong>当前公开资料仍是 ${cycle} 年口径，${nextCycle} 年招生计划、专业组、选科和学费要求尚未收录，所以目前不能和 ${cycle} 年做确定比较。</p><p>${nextCycle} 届考生应等待学校招生网发布当年招生章程、专业目录和招生计划后再核对。</p>`,
+      `珠海科技学院招生网《常见问答》，${cycle} 年招生信息；${nextCycle} 年计划尚未收录`,
+      {
+        links: [
+          [`${cycle} 招生计划`, official.plan],
+          ["招生常见问答", official.faq],
+          ["招生网最新通知", official.admissions]
+        ],
+        followups: ["2026 年招多少人？", "2026 与 2025 有什么变化？", "招生办电话是多少？"]
+      }
+    );
   }
 
   function getTrustedInlineUrl(candidate) {
@@ -3638,6 +3721,8 @@
     if (!isCorrection && !isComposite) {
       const quickFact = getQuickFactAnswer(text);
       if (quickFact) return quickFact;
+      const admissionComparison = getAdmissionComparisonAnswer(text);
+      if (admissionComparison) return admissionComparison;
     }
 
     if (!isCorrection && !isComposite) {
