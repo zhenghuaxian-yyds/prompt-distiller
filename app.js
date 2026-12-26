@@ -2743,26 +2743,27 @@
     return "可以逛，但出发前再看一眼临近时段的降雨和风力变化，带一件薄外套更稳妥。";
   }
 
-  function getWeatherActivityAdvice({ condition, temperature, feelsLike, high, low, rainChance, windSpeed }) {
+  function getWeatherActivityAdvice({ condition, temperature, feelsLike, high, low, rainChance, windSpeed, mentionsDorm = false }) {
     const rain = Number(rainChance);
     const wind = Number(windSpeed);
+    const dormLead = mentionsDorm ? "不用一整天待在宿舍。" : "";
     if (Number.isFinite(rain) && rain >= 60) {
-      return "更适合室内安排，比如图书馆自习、吃饭或室内运动。要出门就带伞，尽量避开降雨时段和长时间步行。";
+      return `${dormLead}更适合室内安排，比如图书馆自习、吃饭或室内运动。要出门就带伞，尽量避开降雨时段和长时间步行。`;
     }
     if (Number.isFinite(feelsLike) && feelsLike <= 5 || Number.isFinite(wind) && wind >= 30) {
       const sunny = /晴|多云/.test(String(condition || "")) ? "虽然是晴天，但" : "";
-      return `${sunny}今天更适合室内自习、去图书馆或食堂；想在户外活动，建议选午后阳光较暖时短时散步、拍照，不建议清晨或晚上久待，也不适合长时间骑行和户外运动。`;
+      return `${dormLead}${sunny}今天更适合室内自习、去图书馆或食堂；想在户外活动，建议选午后阳光较暖时短时散步、拍照，不建议清晨或晚上久待，也不适合长时间骑行和户外运动。`;
     }
     if (Number.isFinite(high) && high >= 32) {
-      return "适合把户外活动放到早上或傍晚，比如散步、拍照；午后更适合室内自习或吃饭，出门记得防晒补水。";
+      return `${dormLead}适合把户外活动放到早上或傍晚，比如散步、拍照；午后更适合室内自习或吃饭，出门记得防晒补水。`;
     }
     if (Number.isFinite(temperature) && temperature <= 10 || Number.isFinite(low) && low <= 8) {
-      return "适合午后短时散步、拍照或逛校园，清晨和晚上偏冷；室内自习、图书馆和食堂也是稳妥选择。";
+      return `${dormLead}适合午后短时散步、拍照或逛校园，清晨和晚上偏冷；如果怕冷或不想吹风，留在宿舍、图书馆或食堂也完全合理。`;
     }
     if (Number.isFinite(rain) && rain <= 30 && Number.isFinite(wind) && wind < 25) {
-      return "天气比较适合户外活动，可以散步、慢跑、拍照或逛校园；如果想安静一点，也可以去图书馆自习。";
+      return `${dormLead}天气比较适合户外活动，可以散步、慢跑、拍照或逛校园；如果想安静一点，也可以去图书馆自习。`;
     }
-    return "可以先安排室内活动，等临近时段再看降雨和风力；如果出门，建议带伞并准备一件薄外套。";
+    return `${dormLead}可以先安排室内活动，等临近时段再看降雨和风力；如果出门，建议带伞并准备一件薄外套。`;
   }
 
   function getDateTimeAnswer(text) {
@@ -3123,8 +3124,10 @@
     const text = normalize(question);
     const city = detectCity(text) || lastWeatherCity || "珠海";
     const offset = getForecastOffset(text);
-    const asksCampusVisit = /(?:适合|能不能|可以|要不要).*(?:逛|去|走|校园|散步)|(?:校园|学校).*(?:适合|逛|散步)/.test(text);
-    const asksWeatherActivity = /(?:天气|今天|明天|后天).*(?:适合|能|可以).*(?:干什么|做什么|干嘛|去哪|玩)|(?:适合|能|可以).*(?:干什么|做什么|干嘛)/.test(text);
+    const asksCampusVisit = /(?:适合|能不能|可以|要不要|是否).*(?:逛校园|逛珠科|去校园|去学校|进校园|到校园)|(?:校园|学校).*(?:适合|能不能|可以|要不要|是否)?.*(?:逛|散步|走走)|适不适合逛校园/.test(text);
+    const asksWeatherActivity = /(?:适合|适宜|能不能|可以|要不要|是否|应该|应不应该).*(?:出去玩|出去|出门|运动|跑步|骑车|骑行|散步|逛|玩|干什么|做什么|干嘛|待在宿舍|呆在宿舍|留在宿舍|去哪|去图书馆|去食堂)|(?:出去玩|出去|出门|运动|跑步|散步|逛校园).*(?:吗|嘛|合适|适合)/.test(text);
+    const mentionsDorm = /宿舍/.test(text);
+    const greetingPrefix = /^(?:你好|您好|嗨|哈喽|hello|hi|hey)/i.test(text) ? "你好呀，" : "";
     const cacheKey = `${city}-${offset}`;
     const cached = WEATHER_CACHE.get(cacheKey);
 
@@ -3140,7 +3143,7 @@
       latitude: String(latitude),
       longitude: String(longitude),
       current: "temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m",
-      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max",
       timezone: "auto",
       forecast_days: "3"
     });
@@ -3168,6 +3171,7 @@
       const source = "Open-Meteo 实时天气预报";
 
       let details;
+      const forecastWind = Number(daily.wind_speed_10m_max?.[offset]);
       if (offset === 0 && current) {
         const temperature = Math.round(current.temperature_2m);
         const feelsLike = Math.round(current.apparent_temperature);
@@ -3175,11 +3179,11 @@
         const visitAdvice = asksCampusVisit
           ? `<p><strong>适不适合逛校园：</strong>${getCampusVisitAdvice({ temperature, feelsLike, high, low, rainChance, windSpeed })}</p>`
           : "";
-        const activityAdvice = asksWeatherActivity
-          ? `<p><strong>今天适合干什么：</strong>${getWeatherActivityAdvice({ condition, temperature, feelsLike, high, low, rainChance, windSpeed })}</p>`
+        const activityAdvice = asksWeatherActivity && !asksCampusVisit
+          ? `<p><strong>今天适合干什么：</strong>${getWeatherActivityAdvice({ condition, temperature, feelsLike, high, low, rainChance, windSpeed, mentionsDorm })}</p>`
           : "";
         details = `
-          <p><strong>${city} · ${dayName}</strong> ${condition}，当前 <mark>${temperature}°C</mark>，体感 ${feelsLike}°C。</p>
+          <p>${greetingPrefix}<strong>${city} · ${dayName}</strong> ${condition}，当前 <mark>${temperature}°C</mark>，体感 ${feelsLike}°C。</p>
           <ul>
             <li>今日温度：${low}°C ～ ${high}°C</li>
             <li>降雨概率：${rainText}</li>
@@ -3192,14 +3196,15 @@
         `;
       } else {
         const averageTemperature = Math.round((high + low) / 2);
+        const windSpeed = Number.isFinite(forecastWind) ? Math.round(forecastWind) : undefined;
         const visitAdvice = asksCampusVisit
-          ? `<p><strong>适不适合逛校园：</strong>${getCampusVisitAdvice({ temperature: averageTemperature, high, low, rainChance })}</p>`
+          ? `<p><strong>适不适合逛校园：</strong>${getCampusVisitAdvice({ temperature: averageTemperature, high, low, rainChance, windSpeed })}</p>`
           : "";
-        const activityAdvice = asksWeatherActivity
-          ? `<p><strong>${dayName}适合干什么：</strong>${getWeatherActivityAdvice({ condition, temperature: averageTemperature, high, low, rainChance })}</p>`
+        const activityAdvice = asksWeatherActivity && !asksCampusVisit
+          ? `<p><strong>${dayName}适合干什么：</strong>${getWeatherActivityAdvice({ condition, temperature: averageTemperature, high, low, rainChance, windSpeed, mentionsDorm })}</p>`
           : "";
         details = `
-          <p><strong>${city} · ${dayName}</strong>预计${condition}。</p>
+          <p>${greetingPrefix}<strong>${city} · ${dayName}</strong>预计${condition}。</p>
           <ul>
             <li>温度：${low}°C ～ ${high}°C</li>
             <li>降雨概率：${rainText}</li>
