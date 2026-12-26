@@ -662,6 +662,17 @@ body {
   }
 }
 
+.compound-answer-block + .compound-answer-block {
+  margin-top: 13px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(111, 22, 46, 0.12);
+}
+
+.compound-answer-block > p:first-child {
+  margin-bottom: 5px;
+  color: #7b1f3b;
+}
+
 @media (max-height: 780px) and (min-width: 821px) {
   .official-signature {
     padding-top: 10px;

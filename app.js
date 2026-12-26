@@ -3120,12 +3120,243 @@
     return null;
   }
 
+  function getSafetyAnswer(text) {
+    const makeAnswer = (id, title, body, followups) => answer(
+      id,
+      title,
+      body,
+      "珠助 · 安全与法律常识",
+      { sourceKind: "assistant", followups }
+    );
+    if (/游泳/.test(text) && /马路|公路|机动车道|车道|街上|十字路口|路面/.test(text)) {
+      return makeAnswer(
+        "safety-road-swimming",
+        "马路上不能游泳",
+        "<p><strong>不能。</strong>马路是车辆和行人通行的公共道路，不是游泳场所；在路上游泳会严重妨碍交通、增加碰撞和溺水风险，也可能违反道路通行与公共秩序相关规定。</p><p>游泳请去有救生员、明确开放范围和安全设施的正规游泳场馆。</p>",
+        ["附近有哪些正规运动场馆？", "学校周边有什么好玩的地方？", "今天适合户外运动吗？"]
+      );
+    }
+    if (/游泳/.test(text) && /水库|河里|湖里|海里|池塘|野泳|水坑|野外水域/.test(text) && !/正规|游泳馆/.test(text)) {
+      return makeAnswer(
+        "safety-wild-swimming",
+        "不要到野外水域游泳",
+        "<p>不建议，也不要把水库、河湖或野外水域当泳池。水下地形、暗流、温度和救援条件都不可控，附近没有救生员的概率很高。</p><p>想游泳请选择正规场馆，不要独自下水，更不要因同学起哄临时尝试。</p>",
+        ["附近有哪些正规运动场馆？", "今天适合户外运动吗？", "校园里有哪些体育设施？"]
+      );
+    }
+    if (/(?:喝酒|饮酒|醉酒)/.test(text) && /开车|驾车|驾驶/.test(text)) {
+      return makeAnswer(
+        "safety-drunk-driving",
+        "喝酒后不能开车",
+        "<p><strong>不能。</strong>饮酒后驾驶机动车既危险又违法，不存在“喝一点没事”的安全剂量。请叫代驾、打车或让未饮酒且状态清醒的人驾驶。</p>",
+        ["学校附近有什么公共交通？", "珠海代驾怎么找？", "校车在哪里坐？"]
+      );
+    }
+    if (/宿舍|寝室|室内|教室/.test(text) && /电动车|电瓶|电池/.test(text) && /充电/.test(text)) {
+      return makeAnswer(
+        "safety-indoor-battery-charging",
+        "不要把电动车电池带回室内充电",
+        "<p>不要这样做。电动车或电池在宿舍、走廊和室内充电存在起火、爆燃和堵塞逃生通道的风险，应使用室外或符合消防要求的集中充电点。</p>",
+        ["校园里哪里可以给电动车充电？", "宿舍报修找谁？", "学校有哪些安全规定？"]
+      );
+    }
+    if (/宿舍|寝室|室内|教室/.test(text) && /烧烤|生火|明火|烟花/.test(text)) {
+      return makeAnswer(
+        "safety-indoor-fire",
+        "室内不要使用明火",
+        "<p>不建议，宿舍和教室都不适合烧烤、生火或燃放烟花。明火、烟气和用电负荷叠加会触发消防风险，需要烧烤请选择允许经营的户外场地。</p>",
+        ["南门外有什么好吃的？", "学校附近有烧烤吗？", "马路上能摆摊吗？"]
+      );
+    }
+    if (/天台|楼顶|栏杆|窗台|围墙/.test(text) && /爬|翻|坐|站|跨/.test(text)) {
+      return makeAnswer(
+        "safety-height",
+        "不要攀爬或坐在高处边缘",
+        "<p>不要这样做。天台、栏杆、窗台和围墙边缘缺少可靠防护，一次失衡就可能造成严重伤害；也不要为了拍照或取物冒险。</p>",
+        ["学校哪里比较安全地适合散步？", "遇到校园安全风险找谁？", "你需要帮助时该怎么联系？"]
+      );
+    }
+    if (/马路|公路|机动车道|车道/.test(text) && /骑车|滑板|轮滑|踢球|坐|躺|睡觉|拍照/.test(text) && !/游泳/.test(text)) {
+      return makeAnswer(
+        "safety-road-activity",
+        "不要把马路当活动场地",
+        "<p>不建议。马路首先供交通通行，不是滑板、轮滑、踢球、久坐或拍照的场地；需要活动请去操场、体育馆或允许进入的公共空间。</p>",
+        ["校园里有哪些体育设施？", "附近有哪些商场？", "今天适合户外运动吗？"]
+      );
+    }
+    return null;
+  }
+
+  function splitQuestionClauses(question) {
+    const raw = String(question || "").trim();
+    const leadingGreeting = raw.match(
+      /^(?:你好|您好|嗨|哈喽|hello|hi|hey)(?:呀|啊|哈|呢|吗|嘛)?(?=[，,\s]|今天|明天|后天|珠科|学校|我|你|现在|天气|$)/i
+    );
+    const greetingClause = leadingGreeting ? [leadingGreeting[0]] : [];
+    const remainder = leadingGreeting ? raw.slice(leadingGreeting[0].length).replace(/^[，,\s]+/, "") : raw;
+    const clauses = remainder
+      .replace(/(我(?:能不能|可不可以|要不要|是否))/g, "|$1")
+      .split(/[，,。；;！!？?|\n]+/)
+      .map((clause) => clause.trim())
+      .filter((clause) => clause && !/^(?:请问|想问一下|那个|另外|还有|顺便|一下|然后)$/.test(normalize(clause)));
+    return [...greetingClause, ...clauses];
+  }
+
+  function mergeCompoundAnswers(entries, usedModel = false) {
+    if (!entries.length) return null;
+    if (entries.length === 1) return entries[0];
+    const blocks = entries
+      .map((entry) => {
+        const conversational = ["greeting", "thanks", "goodbye", "doing", "mood", "eating"].includes(entry.id);
+        return `<div class="compound-answer-block">${conversational ? "" : `<p><strong>${escapeHtml(entry.title)}</strong></p>`}${entry.body}</div>`;
+      })
+      .join("");
+    const seenLinks = new Set();
+    const links = entries.flatMap((entry) => entry.links || []).filter(([, url]) => {
+      if (!url || seenLinks.has(url)) return false;
+      seenLinks.add(url);
+      return true;
+    });
+    const seenFollowups = new Set();
+    const followups = entries.flatMap((entry) => entry.followups || []).filter((item) => {
+      const key = normalize(item);
+      if (!key || seenFollowups.has(key)) return false;
+      seenFollowups.add(key);
+      return true;
+    }).slice(0, 3);
+    const usedWeather = entries.some((entry) => entry.id === "weather" || entry.id === "weather-unavailable");
+    return answer(
+      "compound-local",
+      "几件事分开回答",
+      blocks,
+      usedModel
+        ? "珠助 · 多意图本地整理，未覆盖部分由 DeepSeek 补充"
+        : usedWeather
+          ? "珠助 · 多意图本地整理（天气数据来自 Open-Meteo）"
+          : "珠助 · 多意图本地整理",
+      { sourceKind: "assistant", links, followups }
+    );
+  }
+
+  async function getCompoundLocalAnswer(question, context = []) {
+    const clauses = splitQuestionClauses(question);
+    if (clauses.length < 2) return null;
+    await ensureCampusKnowledgeLoaded();
+
+    const items = [];
+    const weatherClauses = [];
+    const unresolvedClauses = [];
+    let weatherSlotAdded = false;
+    let usedModel = false;
+
+    for (const clause of clauses) {
+      const normalizedClause = normalize(clause);
+      if (!normalizedClause) continue;
+      if (isWeatherQuestionClause(normalizedClause) || isWeatherActivityClause(normalizedClause)) {
+        weatherClauses.push(clause);
+        if (!weatherSlotAdded) {
+          items.push({ type: "weather" });
+          weatherSlotAdded = true;
+        }
+        continue;
+      }
+
+      const safety = getSafetyAnswer(normalizedClause);
+      if (safety) {
+        items.push({ entry: safety });
+        continue;
+      }
+      const basic = getBasicAnswer(clause, normalizedClause, context);
+      if (basic) {
+        items.push({ entry: basic });
+        continue;
+      }
+      const dateTime = getDateTimeAnswer(normalizedClause);
+      if (dateTime) {
+        items.push({ entry: dateTime });
+        continue;
+      }
+      const math = getMathAnswer(clause);
+      if (math) {
+        items.push({ entry: math });
+        continue;
+      }
+      const quickFact = getQuickFactAnswer(normalizedClause);
+      if (quickFact) {
+        items.push({ entry: quickFact });
+        continue;
+      }
+      const admissionComparison = getAdmissionComparisonAnswer(normalizedClause);
+      if (admissionComparison) {
+        items.push({ entry: admissionComparison });
+        continue;
+      }
+      const curatedPlace = getCuratedMapPlaceAnswer(normalizedClause);
+      if (curatedPlace) {
+        items.push({ entry: curatedPlace });
+        continue;
+      }
+      const airportExpress = getAirportExpressAnswer(normalizedClause);
+      if (airportExpress) {
+        items.push({ entry: airportExpress });
+        continue;
+      }
+      const lifePlatform = getLifeServicePlatformAnswer(normalizedClause);
+      if (lifePlatform) {
+        items.push({ entry: lifePlatform });
+        continue;
+      }
+      if (
+        /(?:珠海科技学院|珠科|学校).*(?:在哪|哪里|地址|位置)/.test(normalizedClause)
+        || /(?:在哪|地址|位置).*(?:珠海科技学院|珠科|学校)/.test(normalizedClause)
+      ) {
+        items.push({ entry: findStaticAnswer("珠海科技学院地址在哪里") });
+        continue;
+      }
+      if (normalizedClause.length >= 2) unresolvedClauses.push(clause);
+    }
+
+    if (weatherClauses.length) {
+      const weatherEntry = await getWeatherAnswer(weatherClauses.join("，"));
+      const slot = items.find((item) => item.type === "weather");
+      if (slot) slot.entry = weatherEntry;
+    }
+    if (unresolvedClauses.length) {
+      const modelEntry = await getDeepSeekAnswer(unresolvedClauses.join("；"), context, "");
+      if (modelEntry) {
+        usedModel = true;
+        items.push({ entry: modelEntry });
+      } else {
+        items.push({
+          entry: answer(
+            "compound-unresolved",
+            "暂未确认的部分",
+            `<p>你问的“${escapeHtml(unresolvedClauses.join("；"))}”这部分我暂时没有找到可靠答案，不会为了显得会答而硬编。</p>`,
+            "珠助 · 未确认问题安全兜底",
+            { sourceKind: "assistant", followups: ["你能做什么？", "学校官网在哪里？", "换一种说法再试一次"] }
+          )
+        });
+      }
+    }
+
+    const entries = items.map((item) => item.entry).filter(Boolean);
+    return entries.length >= 2 ? mergeCompoundAnswers(entries, usedModel) : null;
+  }
+
+  function isWeatherQuestionClause(text) {
+    return /天气|气温|温度|多少度|几度|下雨|下雪|冷不冷|热不热|带伞|雨伞|穿什么/.test(text);
+  }
+
+  function isWeatherActivityClause(text) {
+    return /(?:适合|适宜|能不能|可以|要不要|是否|应该|应不应该).*(?:出去玩|出去|出门|运动|跑步|骑车|骑行|散步|逛|玩|干什么|做什么|干嘛|待在宿舍|呆在宿舍|留在宿舍|去哪|去图书馆|去食堂)|(?:出去玩|出去|出门|运动|跑步|散步|逛校园).*(?:吗|嘛|合适|适合)/.test(text);
+  }
+
   async function getWeatherAnswer(question) {
     const text = normalize(question);
     const city = detectCity(text) || lastWeatherCity || "珠海";
     const offset = getForecastOffset(text);
     const asksCampusVisit = /(?:适合|能不能|可以|要不要|是否).*(?:逛校园|逛珠科|去校园|去学校|进校园|到校园)|(?:校园|学校).*(?:适合|能不能|可以|要不要|是否)?.*(?:逛|散步|走走)|适不适合逛校园/.test(text);
-    const asksWeatherActivity = /(?:适合|适宜|能不能|可以|要不要|是否|应该|应不应该).*(?:出去玩|出去|出门|运动|跑步|骑车|骑行|散步|逛|玩|干什么|做什么|干嘛|待在宿舍|呆在宿舍|留在宿舍|去哪|去图书馆|去食堂)|(?:出去玩|出去|出门|运动|跑步|散步|逛校园).*(?:吗|嘛|合适|适合)/.test(text);
+    const asksWeatherActivity = isWeatherActivityClause(text);
     const mentionsDorm = /宿舍/.test(text);
     const greetingPrefix = /^(?:你好|您好|嗨|哈喽|hello|hi|hey)/i.test(text) ? "你好呀，" : "";
     const cacheKey = `${city}-${offset}`;
@@ -3715,6 +3946,12 @@
     const isCorrection = Boolean(correctedQuestion);
     const text = normalize(routingQuestion);
     const isComposite = isCompositeCampusQuestion(routingQuestion);
+    if (!isCorrection && !isComposite) {
+      const compoundLocalAnswer = await getCompoundLocalAnswer(routingQuestion, context);
+      if (compoundLocalAnswer) return compoundLocalAnswer;
+      const safetyAnswer = getSafetyAnswer(text);
+      if (safetyAnswer) return safetyAnswer;
+    }
     const asksCampusSpace = /楼|馆|食堂|宿舍|厕所|卫生间|教室|报告厅|实验室|球场|体育馆|快递|饮水|贩卖机|校门|大门|一教|二教|三教|六教|在哪|怎么走|位置|附近|周边|小吃街|夜市|南门|安堂|公寓|餐饮|美食|店|商圈|商场/.test(text);
     const asksNearbyFood = /附近|周边|南门|安堂|小吃街|夜市/.test(text) && /好吃|美食|吃饭|宵夜|夜市/.test(text);
     const asksPolicyNotSpace = !asksNearbyFood
